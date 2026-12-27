@@ -3,7 +3,7 @@ package com.kgwlabs.ogar.drawer
 import kotlinx.serialization.Serializable
 
 /** Apps that fit together. With [folderId] they join an existing folder, otherwise a new one is created. */
-data class FolderSuggestion(val category: AppCategory, val folderId: String?, val apps: List<AppEntry>)
+data class FolderSuggestion(val topic: AppTopic, val folderId: String?, val apps: List<AppEntry>)
 
 /** A suggestion after the user's corrections. */
 data class AcceptedFolder(val folderId: String?, val name: String, val apps: List<AppEntry>)
@@ -22,32 +22,54 @@ private const val MIN_APPS_IN_NEW_FOLDER = 3
 
 /** Suggests places only for apps that have none. Manual settings and rules stay as they are. */
 fun suggestFolders(arranged: ArrangedApps): List<FolderSuggestion> {
-    val existing = folderByCategory(arranged.folders)
-    return arranged.loose
+    val existing = folderByTopic(arranged.folders)
+    val byTopic = arranged.loose
         .filter { arranged.placements[it.id]?.source == PlacementSource.NONE }
-        .groupBy(::categorize)
-        .mapNotNull { (category, apps) ->
-            if (category == null) return@mapNotNull null
-            FolderSuggestion(category, existing[category], apps)
-                .takeIf { it.folderId != null || apps.size >= MIN_APPS_IN_NEW_FOLDER }
-        }
+        .mapNotNull { app -> findTopic(app)?.let { it to app } }
+        .groupBy({ it.first }, { it.second })
+        .toMutableMap()
+
+    // The most detailed topics come last in the chain, so they are joined first: coding, network, tools.
+    for (topic in AppTopic.entries.sortedByDescending { it.depth }) {
+        val broader = topic.broader ?: continue
+        val apps = byTopic[topic] ?: continue
+        val hasOwnFolder = topic in existing || (apps.size >= MIN_APPS_IN_NEW_FOLDER && broader !in existing)
+        if (hasOwnFolder) continue
+        byTopic.remove(topic)
+        byTopic[broader] = byTopic[broader].orEmpty() + apps
+    }
+
+    return byTopic
+        .map { (topic, apps) -> FolderSuggestion(topic, existing[topic], apps.sortedBy { it.normalizedLabel }) }
+        .filter { it.folderId != null || it.apps.size >= MIN_APPS_IN_NEW_FOLDER }
         .sortedByDescending { it.apps.size }
 }
 
-/** Recognizes the user's own folders, first by name, then by what most of their apps are. */
-private fun folderByCategory(folders: List<FolderContents>): Map<AppCategory, String> {
-    val result = mutableMapOf<AppCategory, String>()
+private val AppTopic.depth: Int get() = generateSequence(broader) { it.broader }.count()
+
+/** Recognizes the user's own folders by what most of their apps are and by name. */
+private fun folderByTopic(folders: List<FolderContents>): Map<AppTopic, String> {
+    val result = mutableMapOf<AppTopic, String>()
     for ((folder) in folders) {
         val words = normalize(folder.name).split(' ')
-        AppCategory.entries.find { category -> words.any(category.folderNames::contains) }
-            ?.let { result.putIfAbsent(it, folder.id) }
+        AppTopic.entries.find { topic -> words.any(topic.folderNames::matches) }?.let { result.putIfAbsent(it, folder.id) }
     }
     for ((folder, apps) in folders) {
-        if (folder.id in result.values) continue
-        val (category, count) = apps.groupingBy(::categorize).eachCount().maxByOrNull { it.value } ?: continue
-        if (category != null && count >= 2 && count * 2 > apps.size) result.putIfAbsent(category, folder.id)
+        val (topic, count) = apps.mapNotNull(::findTopic).groupingBy { it }.eachCount().maxByOrNull { it.value } ?: continue
+        if (count >= 2 && count * 2 > apps.size) result.putIfAbsent(topic, folder.id)
     }
     return result
+}
+
+/**
+ * The layout from before all accepted suggestions, so that they can be made again. Manual settings
+ * and rules stay. A folder that held nothing but suggested apps goes away with them.
+ */
+fun Layout.withoutSuggestions(apps: List<AppEntry>): Layout {
+    val suggested = pins.values.filter { it.isSuggestion }.mapNotNullTo(HashSet()) { it.folderId }
+    val base = copy(pins = pins.filterValues { !it.isSuggestion })
+    val used = arrange(apps, base).folders.filter { it.apps.isNotEmpty() }.mapTo(HashSet()) { it.folder.id }
+    return base.copy(folders = folders.filter { it.id in used || it.id !in suggested || it.ruleWords.isNotEmpty() })
 }
 
 fun Layout.withAccepted(accepted: List<AcceptedFolder>, newId: () -> String): Layout =

@@ -91,12 +91,13 @@ class DrawerScreenTest {
         override fun deleteFolder(folder: Folder) = set(state.layout.withoutFolder(folder.id))
         override fun setFolderApps(folder: Folder, selected: Set<String>) =
             set(state.layout.withFolderApps(folder.id, selected, state.apps))
-        override fun acceptSuggestions(accepted: List<AcceptedFolder>) =
-            set(state.layout.withAccepted(accepted) { "new${state.layout.pins.size}" })
+        override fun acceptSuggestions(accepted: List<AcceptedFolder>, isFromScratch: Boolean) =
+            set((if (isFromScratch) state.layout.withoutSuggestions(state.apps) else state.layout).withAccepted(accepted) { "new${state.layout.pins.size}" })
         override fun closeCard(card: DrawerCard) { state = state.copy(card = null) }
         override fun setSettings(settings: Settings) { state = state.copy(settings = settings) }
         override fun exportBackup(uri: Uri) = Unit
         override fun importBackup(uri: Uri) = Unit
+        override fun importNovaFolders(uri: Uri) = Unit
         override fun findIconPacks() {
             state = state.copy(iconPacks = listOf(IconPackInfo("test.pack", "Kropki")))
         }
@@ -132,6 +133,20 @@ class DrawerScreenTest {
         val folder = state.arranged.folders.single { it.folder.name == "Podręczne" }
         assertEquals(false, app("Latarka") in folder.apps)
         assertEquals(true, app("Kalkulator") in folder.apps)
+    }
+
+    @Test
+    fun `earlier suggestions can be made again`() {
+        val bag = AcceptedFolder(null, "Worek", listOf("Kalkulator", "Latarka", "Zegar").map(::app))
+        val layout = Layout().withAccepted(listOf(bag)) { "bag" }
+        state = DrawerState(true, apps, layout, arrange(apps, layout))
+        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions, onOpenHome = {}) } }
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Zaproponuj foldery").performClick()
+        screenshot("organize-again")
+        rule.onNodeWithText("Zastosuj").performClick()
+        assertEquals(false, state.layout.folders.any { it.name == "Worek" })
+        assertEquals(true, state.arranged.folders.any { app("Kalkulator") in it.apps })
     }
 
     @Test

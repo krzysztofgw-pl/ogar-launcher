@@ -125,15 +125,22 @@ private class Draft(suggestion: FolderSuggestion, name: String) {
 fun OrganizeScreen(
     state: DrawerState,
     icons: IconSource,
-    onAccept: (List<AcceptedFolder>) -> Unit,
+    onAccept: (List<AcceptedFolder>, isFromScratch: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     // The preview must not change under the user's finger, even if an app is installed meanwhile.
-    val suggestions = remember { state.suggestions }
-    val names = suggestions.map { suggestion ->
-        state.layout.folders.find { it.id == suggestion.folderId }?.name ?: stringResource(suggestion.category.title)
+    val hasEarlier = remember { state.arranged.placements.values.any { it.source == PlacementSource.SUGGESTION } }
+    var isFromScratch by remember { mutableStateOf(hasEarlier && state.suggestions.isEmpty()) }
+    val layout = remember(isFromScratch) {
+        if (isFromScratch) state.layout.withoutSuggestions(state.apps) else state.layout
     }
-    val drafts = remember { suggestions.zip(names, ::Draft) }
+    val suggestions = remember(isFromScratch) {
+        if (isFromScratch) suggestFolders(arrange(state.apps, layout)) else state.suggestions
+    }
+    val names = suggestions.map { suggestion ->
+        layout.folders.find { it.id == suggestion.folderId }?.name ?: stringResource(suggestion.topic.title)
+    }
+    val drafts = remember(isFromScratch) { suggestions.zip(names, ::Draft) }
 
     BackHandler(onBack = onDismiss)
     Surface(Modifier.fillMaxSize()) {
@@ -148,6 +155,9 @@ fun OrganizeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
+            if (hasEarlier) {
+                SwitchRow(stringResource(R.string.organize_from_scratch), isFromScratch) { isFromScratch = it }
+            }
             LazyColumn(Modifier.weight(1f)) {
                 items(drafts) { draft -> DraftCard(draft, icons, state.iconEpoch) }
             }
@@ -161,7 +171,7 @@ fun OrganizeScreen(
                 if (drafts.isNotEmpty()) {
                     val accepted = drafts.map { it.accepted() }
                     Button(
-                        onClick = { onAccept(accepted) },
+                        onClick = { onAccept(accepted, isFromScratch) },
                         enabled = drafts.all { it.isValid } && accepted.any { it.apps.isNotEmpty() },
                     ) {
                         Text(stringResource(R.string.organize_accept))

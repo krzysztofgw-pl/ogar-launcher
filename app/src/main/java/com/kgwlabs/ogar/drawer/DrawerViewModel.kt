@@ -58,12 +58,14 @@ interface DrawerActions {
     fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?)
     fun deleteFolder(folder: Folder)
     fun setFolderApps(folder: Folder, selected: Set<String>)
-    fun acceptSuggestions(accepted: List<AcceptedFolder>)
+    /** [isFromScratch] first takes back all suggestions accepted earlier. */
+    fun acceptSuggestions(accepted: List<AcceptedFolder>, isFromScratch: Boolean)
     fun closeCard(card: DrawerCard)
     fun setSettings(settings: Settings)
     fun findIconPacks()
     fun exportBackup(uri: Uri)
     fun importBackup(uri: Uri)
+    fun importNovaFolders(uri: Uri)
     fun undo(undo: Undo)
     fun messageShown(message: DrawerMessage)
 }
@@ -170,11 +172,12 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         changed to DrawerMessage(R.string.folder_apps_changed, listOf(folder.name), Undo(layout)).takeIf { changed != layout }
     }
 
-    override fun acceptSuggestions(accepted: List<AcceptedFolder>) {
+    override fun acceptSuggestions(accepted: List<AcceptedFolder>, isFromScratch: Boolean) {
         setHistory(history.copy(isStartCardClosed = true))
         change { layout ->
             val count = accepted.sumOf { it.apps.size }
-            layout.withAccepted(accepted) { UUID.randomUUID().toString() } to
+            val base = if (isFromScratch) layout.withoutSuggestions(state.value.apps) else layout
+            base.withAccepted(accepted) { UUID.randomUUID().toString() } to
                 DrawerMessage(R.string.suggestions_accepted, listOf(count.toString()), Undo(layout)).takeIf { count > 0 }
         }
     }
@@ -237,6 +240,20 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
             val previous = Undo(state.value.layout, state.value.settings)
             change { backup.layout to DrawerMessage(R.string.backup_restored, undo = previous) }
             setSettings(backup.settings)
+        }
+    }
+
+    override fun importNovaFolders(uri: Uri) {
+        viewModelScope.launch {
+            val folders = readNovaFolders(getApplication(), uri)
+                ?: return@launch showMessage(DrawerMessage(R.string.nova_unreadable))
+            val previous = state.value.layout
+            val imported = previous.withImported(folders, state.value.apps) { UUID.randomUUID().toString() }
+            val count = imported.pins.count { (id, pin) -> previous.pins[id] != pin }
+            if (count == 0) return@launch showMessage(DrawerMessage(R.string.nova_no_folders))
+            // The remaining apps can now be suggested for the imported folders.
+            setHistory(history.copy(isStartCardClosed = false))
+            change { imported to DrawerMessage(R.string.nova_imported, listOf(count.toString()), Undo(previous)) }
         }
     }
 
