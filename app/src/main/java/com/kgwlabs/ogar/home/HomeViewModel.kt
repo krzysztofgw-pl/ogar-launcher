@@ -1,9 +1,10 @@
 package com.kgwlabs.ogar.home
 
 import android.app.Application
+import android.content.Context
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.drawer.JsonStore
@@ -38,13 +39,14 @@ interface HomeActions {
     fun messageShown(message: HomeMessage)
 }
 
+private const val NO_ID = -1
 private const val PENDING_ID = "pendingId"
 private const val PENDING_PAGE = "pendingPage"
 
-class HomeViewModel(application: Application, private val saved: SavedStateHandle) :
-    AndroidViewModel(application), HomeActions {
+class HomeViewModel(application: Application) : AndroidViewModel(application), HomeActions {
     // Widget numbers mean nothing on another phone, so they stay out of the settings backup.
     private val store = JsonStore(File(application.filesDir, "home.json"), HomeLayout.serializer(), HomeLayout())
+    private val saved = application.getSharedPreferences("home", Context.MODE_PRIVATE)
     private val writeLock = Mutex()
     private var cellWidthDp = 76f
     private var cellHeightDp = 90f
@@ -54,7 +56,7 @@ class HomeViewModel(application: Application, private val saved: SavedStateHandl
     val widgets = Widgets(application) { forget(it) }
 
     /** The widget waiting for a consent or a configuration screen. Survives closing the app in the meantime. */
-    val pendingId: Int? get() = saved[PENDING_ID]
+    val pendingId: Int? get() = saved.getInt(PENDING_ID, NO_ID).takeIf { it != NO_ID }
 
     private val stored = viewModelScope.launch {
         val layout = withContext(Dispatchers.IO) { store.read() }
@@ -67,14 +69,13 @@ class HomeViewModel(application: Application, private val saved: SavedStateHandl
     fun startAdding(page: Int): Int {
         cancelAdding()
         val id = widgets.allocate()
-        saved[PENDING_ID] = id
-        saved[PENDING_PAGE] = page
+        saved.edit { putInt(PENDING_ID, id).putInt(PENDING_PAGE, page) }
         return id
     }
 
     fun finishAdding() {
         val id = pendingId ?: return
-        val page = saved.get<Int>(PENDING_PAGE) ?: 0
+        val page = saved.getInt(PENDING_PAGE, 0)
         viewModelScope.launch {
             stored.join()
             val info = widgets.info(id)
@@ -100,10 +101,7 @@ class HomeViewModel(application: Application, private val saved: SavedStateHandl
 
     fun showFailure() = show(HomeMessage(R.string.widget_failed))
 
-    private fun clearPending() {
-        saved.remove<Int>(PENDING_ID)
-        saved.remove<Int>(PENDING_PAGE)
-    }
+    private fun clearPending() = saved.edit { clear() }
 
     override fun setCellSize(widthDp: Float, heightDp: Float) {
         cellWidthDp = widthDp

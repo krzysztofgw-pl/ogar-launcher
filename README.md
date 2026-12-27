@@ -2,7 +2,7 @@
 
 Ogar Launcher is an Android launcher with folders in the app drawer, widgets and a Claude assistant. The name is Polish for a scent hound.
 
-It is at an early stage: the app drawer works, home screens and the assistant are not there yet.
+It is at an early stage: the app drawer works, home screens hold widgets only, and the assistant can so far just sort apps.
 
 ## What works now
 
@@ -23,7 +23,7 @@ In the settings you can change the grid, labels, folder order and the most used 
 
 You can also pick the icon shape, icons in system colors (Android 13 or newer) or an installed icon pack in the format used by Nova and most other launchers.
 
-Home screens are being tried out: three pages where widgets of other apps can be added, moved and resized. They open from the drawer menu. Ogar does not offer itself as the home app yet, so your current launcher keeps working.
+Home screens are being tried out: three pages where widgets of other apps can be added, moved and resized. Swipe up to open the drawer. You can choose Ogar as the home app in the settings, or first open the home screens from the drawer menu.
 
 The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
 

@@ -9,23 +9,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kgwlabs.ogar.drawer.ColorMode
 import com.kgwlabs.ogar.drawer.DrawerScreen
 import com.kgwlabs.ogar.drawer.DrawerViewModel
 import com.kgwlabs.ogar.drawer.backgroundOpacity
+import com.kgwlabs.ogar.drawer.isDark
 import com.kgwlabs.ogar.home.HomeActivity
 
 class MainActivity : ComponentActivity() {
-    private val drawer: DrawerViewModel by viewModels()
+    private val drawer: DrawerViewModel by lazy { (application as OgarApp).drawer }
 
     @get:VisibleForTesting
     internal val isDrawerLoaded: Boolean get() = drawer.state.value.isLoaded
@@ -37,11 +35,7 @@ class MainActivity : ComponentActivity() {
         window.setFormat(PixelFormat.TRANSLUCENT)
         setContent {
             val state by drawer.state.collectAsStateWithLifecycle()
-            val isDark = when (state.settings.look.colorMode) {
-                ColorMode.SYSTEM -> isSystemInDarkTheme()
-                ColorMode.LIGHT -> false
-                ColorMode.DARK -> true
-            }
+            val isDark = isDark(state.settings)
             LaunchedEffect(isDark) {
                 val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark }
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)

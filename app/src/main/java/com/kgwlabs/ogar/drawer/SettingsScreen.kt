@@ -1,6 +1,11 @@
 package com.kgwlabs.ogar.drawer
 
+import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings as SystemSettings
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,7 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +76,7 @@ fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 LookSection(state, actions)
+                HomeAppSection()
                 GridSection(settings, actions)
                 ListSection(settings, actions)
                 IconSection(state, actions)
@@ -204,6 +213,30 @@ private fun IconSection(state: DrawerState, actions: DrawerActions) {
     )
     TextButton(onClick = { searchInStore(context, "icon pack") }, modifier = Modifier.padding(horizontal = 12.dp)) {
         Text(stringResource(R.string.find_icon_packs))
+    }
+}
+
+/** Android lets only the user choose the home app, on its own screen. */
+@Composable
+private fun HomeAppSection() {
+    val context = LocalContext.current
+    var isHomeApp by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        isHomeApp = context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
+    }
+    SectionTitle(R.string.home_app)
+    Help(if (isHomeApp) R.string.home_app_on else R.string.home_app_off)
+    TextButton(
+        onClick = {
+            try {
+                context.startActivity(Intent(SystemSettings.ACTION_HOME_SETTINGS))
+            } catch (e: ActivityNotFoundException) {
+                Log.w("Ogar", "No system screen with home apps", e)
+            }
+        },
+        modifier = Modifier.padding(horizontal = 12.dp),
+    ) {
+        Text(stringResource(R.string.home_app_choose))
     }
 }
 

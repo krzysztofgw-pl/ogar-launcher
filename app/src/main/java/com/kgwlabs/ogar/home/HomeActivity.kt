@@ -4,25 +4,42 @@ import android.app.Activity
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kgwlabs.ogar.OgarApp
 import com.kgwlabs.ogar.OgarTheme
+import com.kgwlabs.ogar.drawer.AppEntry
+import com.kgwlabs.ogar.drawer.DrawerActions
+import com.kgwlabs.ogar.drawer.DrawerScreen
+import com.kgwlabs.ogar.drawer.DrawerViewModel
+import com.kgwlabs.ogar.drawer.isDark
 
 private const val ADD_REQUEST = 1
 private const val RECONFIGURE_REQUEST = 2
 
-/**
- * Trial of the home screens. It opens from the drawer and does not offer itself as the home app yet,
- * so the current launcher keeps working.
- */
+/** The home app. It can also be opened from the drawer, to try it before choosing it in the system. */
 class HomeActivity : ComponentActivity() {
-    private val home: HomeViewModel by viewModels()
+    private val home: HomeViewModel by lazy { (application as OgarApp).home }
+    private val drawer: DrawerViewModel by lazy { (application as OgarApp).drawer }
+    private var homePress by mutableStateOf<HomePress?>(null)
+    private var isLeaving = false
+    private var isHomeApp = false
 
     private val bindConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) configureOrPlace() else home.cancelAdding()
@@ -30,25 +47,73 @@ class HomeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        isHomeApp = intent.hasCategory(Intent.CATEGORY_HOME)
+        window.setFormat(PixelFormat.TRANSLUCENT)
         setContent {
             val state by home.state.collectAsStateWithLifecycle()
-            OgarTheme {
-                HomeScreen(
-                    state = state,
-                    actions = home,
-                    onAdd = { choice, page -> choice.info?.let { add(it, page) } },
-                    onOpenDrawer = ::finish,
-                    canReconfigure = { id -> home.widgets.info(id)?.let(home.widgets::canReconfigure) == true },
-                    onReconfigure = ::reconfigure,
-                    preview = home.widgets::preview,
-                ) { widget, onHold, modifier -> HostedWidget(home.widgets, widget, onHold, modifier) }
+            val drawerState by drawer.state.collectAsStateWithLifecycle()
+            val slide = rememberSaveable(saver = DrawerSlide.Saver) { DrawerSlide() }
+            val isDark = isDark(drawerState.settings)
+
+            // Behind the home screens there is only the wallpaper.
+            val isBehindDark = if (slide.isOpen) isDark else drawerState.wallpaperColors.isDarkWallpaper(isDark)
+            LaunchedEffect(isBehindDark) {
+                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isBehindDark }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+            // The home app is the last screen, so going back must not close it.
+            BackHandler { if (!isHomeApp) finish() }
+            // After opening an app the drawer closes out of sight.
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+                if (isLeaving) homePress = HomePress(wasVisible = false)
+                isLeaving = false
+            }
+
+            OgarTheme(isDark) {
+                HomeShell(
+                    slide = slide,
+                    homePress = homePress,
+                    canSwipeUp = { !home.widgets.isTouchInList },
+                    home = { onOpenDrawer ->
+                        HomeScreen(
+                            state = state,
+                            actions = home,
+                            homePress = homePress,
+                            onAdd = { choice, page -> choice.info?.let { add(it, page) } },
+                            onOpenDrawer = onOpenDrawer,
+                            canReconfigure = { id -> home.widgets.info(id)?.let(home.widgets::canReconfigure) == true },
+                            onReconfigure = ::reconfigure,
+                            preview = home.widgets::preview,
+                        ) { widget, onHold, modifier -> HostedWidget(home.widgets, widget, onHold, modifier) }
+                    },
+                    drawer = { isVisible, pullDown ->
+                        DrawerScreen(drawerState, drawer.icons, drawerActions, onOpenHome = null, isVisible, pullDown)
+                    },
+                )
             }
         }
     }
 
+    private val drawerActions by lazy {
+        object : DrawerActions by drawer {
+            override fun launch(app: AppEntry) {
+                isLeaving = true
+                drawer.launch(app)
+            }
+        }
+    }
+
+    /** Comes when the Home button is pressed while this screen already exists. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        isHomeApp = intent.hasCategory(Intent.CATEGORY_HOME)
+        // Coming from another app, the screen is already started here but does not have the focus yet.
+        homePress = HomePress(wasVisible = hasWindowFocus())
+    }
+
     override fun onStart() {
         super.onStart()
+        drawer.refresh()
         home.widgets.startListening()
     }
 
@@ -92,3 +157,7 @@ class HomeActivity : ComponentActivity() {
         if (resultCode == Activity.RESULT_OK) home.finishAdding() else home.cancelAdding()
     }
 }
+
+/** The first color is the most common one. */
+private fun List<Int>.isDarkWallpaper(default: Boolean) =
+    firstOrNull()?.let { ColorUtils.calculateLuminance(it) < 0.5 } ?: default
