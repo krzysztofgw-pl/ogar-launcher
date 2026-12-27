@@ -115,4 +115,21 @@
     <string name="backup_save_failed">Could not save the backup. Pick another place.</string>
     <string name="backup_unreadable">This file is not an Ogar backup, or it is damaged. Nothing was changed.</string>
     <string name="backup_restored">Folders and settings restored</string>
+    <string name="home_trial">Home screens (trial)</string>
+    <string name="home_empty">Add a widget to try it here. Your current launcher stays as it is.</string>
+    <string name="add_widget">Add widget</string>
+    <string name="edit_widgets">Arrange</string>
+    <string name="done">Done</string>
+    <string name="apps">Apps</string>
+    <string name="remove_widget">Remove widget</string>
+    <string name="resize_widget">Change size</string>
+    <string name="configure_widget">Configure widget</string>
+    <string name="widget_removed">Widget removed</string>
+    <string name="widget_failed">This widget could not be added or configured</string>
+    <string name="widget_unavailable">Widget unavailable</string>
+    <string name="no_room_for_widget">No room for this widget. Move or remove another one.</string>
+    <string name="search_widgets">Search widgets</string>
+    <string name="widget_size">%1$d × %2$d</string>
+    <string name="widgets_not_found">No widgets found</string>
+    <string name="page_of">Page %1$d of %2$d</string>
 </resources>

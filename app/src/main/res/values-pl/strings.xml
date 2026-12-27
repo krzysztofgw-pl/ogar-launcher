@@ -115,4 +115,21 @@
     <string name="backup_save_failed">Nie udało się zapisać kopii. Wybierz inne miejsce.</string>
     <string name="backup_unreadable">To nie jest kopia ustawień Ogara albo plik jest uszkodzony. Nic się nie zmieniło.</string>
     <string name="backup_restored">Przywrócono foldery i ustawienia</string>
+    <string name="home_trial">Ekrany główne (próba)</string>
+    <string name="home_empty">Dodaj widget, żeby go tu wypróbować. Twój obecny launcher zostaje bez zmian.</string>
+    <string name="add_widget">Dodaj widget</string>
+    <string name="edit_widgets">Ułóż</string>
+    <string name="done">Gotowe</string>
+    <string name="apps">Aplikacje</string>
+    <string name="remove_widget">Usuń widget</string>
+    <string name="resize_widget">Zmień rozmiar</string>
+    <string name="configure_widget">Skonfiguruj widget</string>
+    <string name="widget_removed">Usunięto widget</string>
+    <string name="widget_failed">Nie udało się dodać lub skonfigurować tego widgetu</string>
+    <string name="widget_unavailable">Widget niedostępny</string>
+    <string name="no_room_for_widget">Brak miejsca na ten widget. Przesuń lub usuń inny.</string>
+    <string name="search_widgets">Szukaj widgetów</string>
+    <string name="widget_size">%1$d × %2$d</string>
+    <string name="widgets_not_found">Nie znaleziono widgetów</string>
+    <string name="page_of">Strona %1$d z %2$d</string>
 </resources>
