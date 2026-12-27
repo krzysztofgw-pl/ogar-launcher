@@ -39,8 +39,11 @@ import com.kgwlabs.ogar.claude.ClaudeActions
 import com.kgwlabs.ogar.claude.ClaudePlan
 import com.kgwlabs.ogar.claude.ClaudeState
 import com.kgwlabs.ogar.claude.ClaudeWork
+import com.kgwlabs.ogar.claude.Command
+import com.kgwlabs.ogar.claude.CommandWork
 import com.kgwlabs.ogar.claude.SentRequest
 import com.kgwlabs.ogar.claude.SortingTask
+import com.kgwlabs.ogar.claude.readCommandAnswer
 import com.kgwlabs.ogar.claude.readFolderPlan
 import com.kgwlabs.ogar.notifications.NotificationDots
 import java.io.File
@@ -101,6 +104,13 @@ class DrawerScreenTest {
                     )
                 }
             }
+            override fun allowCommands(areAllowed: Boolean) = update { it.copy(record = it.record.copy(areCommandsAllowed = areAllowed)) }
+            override fun ask(command: Command) {
+                val numbers = listOf("Gra w kropki", "Muzyka").map { label -> command.apps.indexOfFirst { it.label == label } + 1 }
+                val json = """{"reply":"Przeniosę dwie aplikacje.","actions":[{"kind":"move_apps","apps":$numbers,"text":"Rozrywka","place":"","start":"","end":"","seconds":0}]}"""
+                update { it.copy(command = CommandWork.Answered(readCommandAnswer(json, command)!!)) }
+            }
+            override fun resetCommand() = update { it.copy(command = CommandWork.None) }
             override fun reset() = update { it.copy(work = ClaudeWork.None) }
         }
         private fun set(layout: Layout, message: DrawerMessage? = null) {
@@ -117,6 +127,10 @@ class DrawerScreenTest {
             val layout = state.layout.copy(hidden = if (isHidden) state.layout.hidden + app.id else state.layout.hidden - app.id)
             val (hidden, visible) = splitHidden(state.apps + state.hiddenApps, layout.hidden)
             state = state.copy(apps = visible, hiddenApps = hidden, layout = layout, arranged = arrange(visible, layout))
+        }
+        override fun moveAll(apps: List<AppEntry>, folderId: String?, name: String) {
+            val folder = state.layout.folders.find { it.id == folderId } ?: Folder("new", name)
+            set(apps.fold(state.layout.withFolder(folder)) { layout, app -> layout.withPin(app, folder.id) })
         }
         override fun useRules(app: AppEntry) = set(state.layout.withoutPin(app, state.apps))
         override fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?) {
@@ -155,6 +169,23 @@ class DrawerScreenTest {
         val layout = Layout(folders = listOf(Folder("gry", "Gry", listOf("gra", "szachy", "łamigłówki")), Folder("paczki", "Paczki", listOf("kurier", "paczkomat"))))
         state = DrawerState(true, apps, layout, arrange(apps, layout), usage)
         rule.setContent { OgarTheme { DrawerScreen(state, icons, actions, onOpenHome = {}, onAddToHome = {}) } }
+    }
+
+    @Test
+    fun `a command goes to Claude after the consent and moves apps after a tap`() {
+        show()
+        state = state.copy(claude = ClaudeState(hasKey = true))
+        rule.onNode(hasSetTextAction()).performTextInput("przenieś gry i muzykę do rozrywki")
+        rule.onNode(hasText("Zapytaj Claude", substring = true)).performClick()
+        screenshot("command-consent")
+        rule.onNodeWithText("Zgadzam się, wyślij").performClick()
+        rule.onNodeWithText("Przeniosę dwie aplikacje.").assertExists()
+        screenshot("command-answer")
+        assertEquals(null, state.layout.folders.find { it.name == "Rozrywka" })
+        rule.onNode(hasText("Utwórz folder Rozrywka", substring = true)).performClick()
+        rule.onNodeWithText("Rozrywka").assertExists()
+        assertEquals(2, state.arranged.folders.single { it.folder.name == "Rozrywka" }.apps.size)
+        assertEquals(true, state.claude.record.areCommandsAllowed)
     }
 
     @Test

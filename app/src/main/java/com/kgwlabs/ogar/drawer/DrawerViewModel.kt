@@ -64,6 +64,8 @@ interface DrawerActions {
     fun showInfo(app: AppEntry)
     fun uninstall(app: AppEntry)
     fun moveTo(app: AppEntry, folderId: String?)
+    /** No [folderId] makes a new folder called [name]. */
+    fun moveAll(apps: List<AppEntry>, folderId: String?, name: String)
     fun useRules(app: AppEntry)
     fun setHidden(app: AppEntry, isHidden: Boolean)
     fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?)
@@ -167,6 +169,12 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
             DrawerMessage(R.string.moved_to_folder, listOf(app.label, folder.name), Undo(layout))
         }
         layout.withPin(app, folder?.id) to message
+    }
+
+    override fun moveAll(apps: List<AppEntry>, folderId: String?, name: String) = change { layout ->
+        val folder = layout.folders.find { it.id == folderId } ?: Folder(UUID.randomUUID().toString(), name)
+        apps.fold(layout.withFolder(folder)) { changed, app -> changed.withPin(app, folder.id) } to
+            DrawerMessage(R.string.folder_apps_changed, listOf(folder.name), Undo(layout))
     }
 
     override fun useRules(app: AppEntry) = change { layout ->

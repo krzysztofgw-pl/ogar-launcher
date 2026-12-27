@@ -44,6 +44,8 @@ data class ClaudeRecord(
     val spentNanos: Long = 0,
     /** Package keys of apps that the user does not want to be sent. */
     val excluded: Set<String> = emptySet(),
+    /** The user agreed once to what goes with every command. */
+    val areCommandsAllowed: Boolean = false,
     /** Newest first. */
     val log: List<SentRequest> = emptyList(),
 ) {
@@ -68,11 +70,19 @@ sealed interface ClaudeWork {
     data class Ready(val plan: ClaudePlan) : ClaudeWork
 }
 
+sealed interface CommandWork {
+    data object None : CommandWork
+    data object Asking : CommandWork
+    data class Failed(val problem: ClaudeProblem) : CommandWork
+    data class Answered(val answer: CommandAnswer) : CommandWork
+}
+
 data class ClaudeState(
     val hasKey: Boolean = false,
     val record: ClaudeRecord = ClaudeRecord(),
     val spentNanos: Long = 0,
     val work: ClaudeWork = ClaudeWork.None,
+    val command: CommandWork = CommandWork.None,
 )
 
 /** What to sort and what the user agreed to send. */
@@ -95,6 +105,10 @@ interface ClaudeActions {
     fun sort(task: SortingTask)
     /** Drops the plan, the error or the unfinished request. */
     fun reset()
+    fun allowCommands(areAllowed: Boolean)
+    /** Sends the command at once. */
+    fun ask(command: Command)
+    fun resetCommand()
 }
 
 /** Guards the key, the spending limit and the log of everything sent to Claude. */
@@ -109,6 +123,7 @@ class ClaudeAssistant(
     private val lock = Mutex()
     private var record = ClaudeRecord()
     private var work: Job? = null
+    private var commandWork: Job? = null
 
     private val mutableState = MutableStateFlow(ClaudeState())
     val state: StateFlow<ClaudeState> = mutableState.asStateFlow()
@@ -141,6 +156,7 @@ class ClaudeAssistant(
 
     override fun deleteKey() {
         reset()
+        resetCommand()
         scope.launch {
             withContext(Dispatchers.IO) { vault.delete() }
             mutableState.update { it.copy(hasKey = false) }
@@ -176,18 +192,48 @@ class ClaudeAssistant(
         }
     }
 
+    override fun allowCommands(areAllowed: Boolean) {
+        scope.launch { save { it.copy(areCommandsAllowed = areAllowed) } }
+    }
+
+    override fun resetCommand() {
+        commandWork?.cancel()
+        mutableState.update { it.copy(command = CommandWork.None) }
+    }
+
+    override fun ask(command: Command) {
+        if (state.value.command == CommandWork.Asking) return
+        mutableState.update { it.copy(command = CommandWork.Asking) }
+        commandWork = scope.launch {
+            val result = try {
+                val text = send(command.request, command.apps.size) { it }
+                CommandWork.Answered(readCommandAnswer(text, command) ?: throw ClaudeException(ClaudeProblem.ANSWER))
+            } catch (e: ClaudeException) {
+                ensureActive()
+                Log.w("Ogar", "Claude did not take the command", e)
+                CommandWork.Failed(e.problem)
+            }
+            mutableState.update { it.copy(command = result) }
+        }
+    }
+
     private suspend fun askForPlan(task: SortingTask): List<FolderSuggestion> {
+        val text = send(task.request, task.apps.size) { it.copy(excluded = task.excluded) }
+        return readFolderPlan(text, task.apps, task.folders) ?: throw ClaudeException(ClaudeProblem.ANSWER)
+    }
+
+    /** [change] is saved together with the entry in the log. */
+    private suspend fun send(request: ClaudeRequest, appCount: Int, change: (ClaudeRecord) -> ClaudeRecord): String {
         stored.join()
         val key = withContext(Dispatchers.IO) { vault.read() } ?: throw ClaudeException(ClaudeProblem.KEY)
-        val request = task.request
         // The highest cost is counted first. It stays if the request breaks off and may still be charged.
-        val entry = SentRequest(now(), task.apps.size, request.system + "\n\n" + request.text, request.maxCostNanos)
+        val entry = SentRequest(now(), appCount, request.system + "\n\n" + request.text, request.maxCostNanos)
         var isWithinLimit = false
         val isSaved = save {
             isWithinLimit = it.spentIn(month()) + entry.costNanos <= it.limitDollars * NANOS_IN_DOLLAR
             if (!isWithinLimit) return@save it
-            it.withSpent(month(), entry.costNanos)
-                .copy(excluded = task.excluded, log = (listOf(entry) + it.log).take(MAX_LOG_ENTRIES))
+            change(it).withSpent(month(), entry.costNanos)
+                .copy(log = (listOf(entry) + it.log).take(MAX_LOG_ENTRIES))
         }
         if (!isWithinLimit) throw ClaudeException(ClaudeProblem.LIMIT)
         // What cannot be counted and logged is not sent.
@@ -200,7 +246,7 @@ class ClaudeAssistant(
             throw e
         }
         settle(entry, entry.copy(costNanos = reply.costNanos, isAnswered = true))
-        return reply.text?.let { readFolderPlan(it, task.apps, task.folders) } ?: throw ClaudeException(ClaudeProblem.ANSWER)
+        return reply.text ?: throw ClaudeException(ClaudeProblem.ANSWER)
     }
 
     private suspend fun settle(entry: SentRequest, settled: SentRequest) {

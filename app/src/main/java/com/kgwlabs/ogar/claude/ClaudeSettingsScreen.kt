@@ -36,6 +36,7 @@ import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.drawer.Help
 import com.kgwlabs.ogar.drawer.SectionTitle
 import com.kgwlabs.ogar.drawer.SliderRow
+import com.kgwlabs.ogar.drawer.SwitchRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -58,6 +59,11 @@ fun ClaudeSettingsScreen(state: ClaudeState, actions: ClaudeActions, onDismiss: 
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Help(R.string.claude_help)
                 KeySection(state.hasKey, actions)
+                if (state.hasKey) {
+                    SectionTitle(R.string.commands)
+                    Help(R.string.commands_help)
+                    SwitchRow(stringResource(R.string.commands_allowed), state.record.areCommandsAllowed, actions::allowCommands)
+                }
                 SectionTitle(R.string.claude_spending)
                 Help(R.string.claude_spent, dollars(state.spentNanos))
                 SliderRow(

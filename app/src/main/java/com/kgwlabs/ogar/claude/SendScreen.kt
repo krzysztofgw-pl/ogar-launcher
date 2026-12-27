@@ -108,7 +108,7 @@ fun ColumnScope.SendToClaude(
 }
 
 @Composable
-private fun Problem(problem: ClaudeProblem) {
+internal fun Problem(problem: ClaudeProblem) {
     Text(
         text = stringResource(
             when (problem) {

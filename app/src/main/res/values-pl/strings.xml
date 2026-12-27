@@ -163,10 +163,10 @@
     <string name="nova_imported">Foldery z Novy: przeniesione aplikacje: %1$s</string>
     <string name="claude">Claude</string>
     <string name="claude_language">Polish</string>
-    <string name="claude_on">Claude może proponować foldery. Przed każdym wysłaniem zapyta o zgodę.</string>
-    <string name="claude_off">Wyłączony. Gdy dodasz własny klucz API, Claude zaproponuje foldery także dla aplikacji, których Ogar nie zna.</string>
+    <string name="claude_on">Claude może proponować foldery i przyjmować polecenia wpisane w wyszukiwarce.</string>
+    <string name="claude_off">Wyłączony. Gdy dodasz własny klucz API, Claude zaproponuje foldery także dla aplikacji, których Ogar nie zna, i przyjmie polecenia wpisane w wyszukiwarce.</string>
     <string name="claude_settings">Ustaw Claude</string>
-    <string name="claude_help">Ogar łączy się z Claude tylko po dotknięciu „Wyślij” i za każdym razem pokazuje, co wyśle.</string>
+    <string name="claude_help">Ogar łączy się z Claude tylko wtedy, gdy o to poprosisz. Pokazuje, co wyśle, przed każdym układaniem folderów i przed pierwszym poleceniem.</string>
     <string name="claude_key">Klucz API</string>
     <string name="claude_key_help">Utwórz klucz w Claude Console (w polu Scope wybierz workspace, nie Organization) i wklej go tutaj. API płaci się osobno, poza abonamentem Claude Pro lub Max. Klucz jest zaszyfrowany na tym telefonie, trafia tylko do Anthropic i nie wchodzi do kopii zapasowych.</string>
     <string name="claude_key_wrong">Klucz Claude zaczyna się od %1$s i nie ma spacji.</string>
@@ -197,7 +197,7 @@
     <string name="claude_problem_busy">Claude jest teraz zajęty. Spróbuj za chwilę.</string>
     <string name="claude_problem_offline">Brak połączenia z Claude. Sprawdź internet i spróbuj ponownie.</string>
     <string name="claude_problem_timeout">Claude nie odpowiedział na czas. Zapytanie może zostać policzone, więc doliczono jego najwyższy koszt.</string>
-    <string name="claude_problem_answer">Claude nie podał planu, którego da się użyć. Spróbuj ponownie.</string>
+    <string name="claude_problem_answer">Claude nie podał odpowiedzi, której da się użyć. Spróbuj ponownie.</string>
     <string name="claude_problem_other">Nie udało się. Spróbuj ponownie później.</string>
     <string name="home_app">Ekran główny telefonu</string>
     <string name="home_app_on">Ogar jest ekranem głównym tego telefonu.</string>
@@ -224,4 +224,21 @@
     <string name="dots_off">Ogar może oznaczać kropką aplikacje z czekającym powiadomieniem. Android nazywa to dostępem do powiadomień. Jeśli przełącznik jest zablokowany, otwórz informacje o aplikacji Ogar, dotknij trzech kropek i zezwól na ustawienia z ograniczeniami.</string>
     <string name="dots_change">Otwórz dostęp do powiadomień</string>
     <string name="has_notification">ma powiadomienie</string>
+    <string name="ask_claude">Zapytaj Claude: %1$s</string>
+    <string name="commands">Polecenia</string>
+    <string name="commands_help">Wpisz w wyszukiwarce aplikacji, czego potrzebujesz, i dotknij „Zapytaj Claude”. Na przykład: obudź mnie o 6:30, otwórz aplikację do paczek, przenieś szachy do folderu Gry.</string>
+    <string name="commands_allowed">Wysyłaj polecenia bez pytania</string>
+    <string name="command_consent">Z każdym poleceniem do Anthropic, twórcy Claude, trafią: treść polecenia, data i godzina, nazwy i identyfikatory aplikacji oraz nazwy folderów. Bez aplikacji ukrytych i tych, które wykluczysz przy układaniu folderów. Zgodę cofniesz w ustawieniach Claude, a tamtejszy dziennik pokazuje wszystko, co wysłano.</string>
+    <string name="command_agree">Zgadzam się, wyślij</string>
+    <string name="command_no_app">Żadna aplikacja na tym telefonie tego nie potrafi.</string>
+    <string name="try_again">Spróbuj ponownie</string>
+    <string name="command_open">Otwórz %1$s</string>
+    <string name="command_alarm">Ustaw budzik na %1$s</string>
+    <string name="command_timer">Ustaw minutnik na %1$s</string>
+    <string name="command_navigate">Pokaż na mapie: %1$s</string>
+    <string name="command_search">Szukaj w sieci: %1$s</string>
+    <string name="command_event">Dodaj do kalendarza: %1$s, %2$s</string>
+    <string name="command_message">Wybierz odbiorcę: %1$s</string>
+    <string name="command_move">Przenieś do %1$s: %2$s</string>
+    <string name="command_move_new">Utwórz folder %1$s z aplikacjami: %2$s</string>
 </resources>
