@@ -35,6 +35,25 @@ fun labelOrder(locale: Locale = Locale.getDefault()): Comparator<String> {
     return Comparator { a, b -> collator.compare(a, b) }
 }
 
+/** One place in the grid: a folder or an app outside folders. */
+sealed interface DrawerItem {
+    data class OfFolder(val contents: FolderContents) : DrawerItem
+    data class OfApp(val app: AppEntry) : DrawerItem
+}
+
+fun drawerItems(arranged: ArrangedApps, areFoldersFirst: Boolean, order: Comparator<String> = labelOrder()): List<DrawerItem> {
+    val items = arranged.folders.map(DrawerItem::OfFolder) + arranged.loose.map(DrawerItem::OfApp)
+    if (areFoldersFirst) return items
+    return items.sortedWith(
+        compareBy(order) {
+            when (it) {
+                is DrawerItem.OfFolder -> it.contents.folder.name
+                is DrawerItem.OfApp -> it.app.label
+            }
+        },
+    )
+}
+
 /** Order of decisions: manual setting, folder rule, accepted suggestion, no folder. */
 fun arrange(apps: List<AppEntry>, layout: Layout, order: Comparator<String> = labelOrder()): ArrangedApps {
     val folders = layout.folders.sortedWith(compareBy(order) { it.name })

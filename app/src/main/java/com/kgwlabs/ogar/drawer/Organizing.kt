@@ -106,6 +106,8 @@ private fun CardButtons(content: @Composable () -> Unit) {
     }
 }
 
+private const val PLAN_COLUMNS = 5
+
 /** The user's corrections to one suggestion. */
 private class Draft(suggestion: FolderSuggestion, name: String) {
     var isAccepted by mutableStateOf(true)
@@ -201,10 +203,10 @@ private fun DraftCard(draft: Draft, icons: IconSource, iconEpoch: Int) {
             }
             if (draft.isAccepted) {
                 Column(Modifier.padding(top = 8.dp)) {
-                    for (row in draft.apps.chunked(DRAWER_COLUMNS)) {
+                    for (row in draft.apps.chunked(PLAN_COLUMNS)) {
                         Row {
                             for (app in row) DraftApp(app, draft, icons, iconEpoch, Modifier.weight(1f))
-                            repeat(DRAWER_COLUMNS - row.size) { Box(Modifier.weight(1f)) }
+                            repeat(PLAN_COLUMNS - row.size) { Box(Modifier.weight(1f)) }
                         }
                     }
                 }

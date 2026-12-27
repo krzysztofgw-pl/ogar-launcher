@@ -1,6 +1,7 @@
 package com.kgwlabs.ogar.drawer
 
 import android.app.Application
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,8 +21,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** A message at the bottom of the screen. [undo] is the layout from before the change. */
-data class DrawerMessage(@StringRes val text: Int, val args: List<String> = emptyList(), val undo: Layout? = null)
+/** State from before a change. [settings] is given only if they changed too. */
+data class Undo(val layout: Layout, val settings: Settings? = null)
+
+/** A message at the bottom of the screen. */
+data class DrawerMessage(@StringRes val text: Int, val args: List<String> = emptyList(), val undo: Undo? = null)
 
 /** A question above the drawer. At most one is shown at a time. */
 sealed interface DrawerCard {
@@ -38,6 +43,7 @@ data class DrawerState(
     val card: DrawerCard? = null,
     val settings: Settings = Settings(),
     val iconPacks: List<IconPackInfo> = emptyList(),
+    val wallpaperColors: List<Int> = emptyList(),
     val message: DrawerMessage? = null,
     /** Grows when icons must be loaded again. */
     val iconEpoch: Int = 0,
@@ -54,9 +60,11 @@ interface DrawerActions {
     fun setFolderApps(folder: Folder, selected: Set<String>)
     fun acceptSuggestions(accepted: List<AcceptedFolder>)
     fun closeCard(card: DrawerCard)
-    fun setIconStyle(style: IconStyle)
+    fun setSettings(settings: Settings)
     fun findIconPacks()
-    fun undo(layout: Layout)
+    fun exportBackup(uri: Uri)
+    fun importBackup(uri: Uri)
+    fun undo(undo: Undo)
     fun messageShown(message: DrawerMessage)
 }
 
@@ -71,6 +79,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     private val iconStyleLock = Mutex()
     private var history = SuggestionHistory()
     private var usage = Usage()
+    private var settingsSave: Job? = null
 
     private val mutableState = MutableStateFlow(DrawerState())
     val state: StateFlow<DrawerState> = mutableState.asStateFlow()
@@ -80,7 +89,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         val (layout, settings) = withContext(Dispatchers.IO) {
             usage = usageStore.read()
             history = historyStore.read()
-            layoutStore.read() to settingsStore.read()
+            layoutStore.read() to settingsStore.read().sanitized()
         }
         mutableState.update { it.copy(layout = layout, settings = settings) }
     }
@@ -100,12 +109,15 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         viewModelScope.launch {
             stored.join()
             applyIconStyle()
+            val wallpaperColors = installedApps.wallpaperColors()
             val apps = installedApps.load()
             if (history.knownPackages == null) {
                 setHistory(history.copy(knownPackages = apps.mapTo(HashSet()) { it.packageKey }))
             }
             val scores = usage.scores(System.currentTimeMillis())
-            mutableState.update { it.copy(isLoaded = true, apps = apps, usage = scores).arranged() }
+            mutableState.update {
+                it.copy(isLoaded = true, apps = apps, usage = scores, wallpaperColors = wallpaperColors).arranged()
+            }
         }
     }
 
@@ -126,15 +138,15 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     override fun moveTo(app: AppEntry, folderId: String?) = change { layout ->
         val folder = layout.folders.find { it.id == folderId }
         val message = if (folder == null) {
-            DrawerMessage(R.string.moved_out, listOf(app.label), layout)
+            DrawerMessage(R.string.moved_out, listOf(app.label), Undo(layout))
         } else {
-            DrawerMessage(R.string.moved_to_folder, listOf(app.label, folder.name), layout)
+            DrawerMessage(R.string.moved_to_folder, listOf(app.label, folder.name), Undo(layout))
         }
         layout.withPin(app, folder?.id) to message
     }
 
     override fun useRules(app: AppEntry) = change { layout ->
-        layout.withoutPin(app, state.value.apps) to DrawerMessage(R.string.moved_automatic, listOf(app.label), layout)
+        layout.withoutPin(app, state.value.apps) to DrawerMessage(R.string.moved_automatic, listOf(app.label), Undo(layout))
     }
 
     override fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?) =
@@ -145,17 +157,17 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
                 saved to null
             } else {
                 saved.withPin(appToMove, folder.id) to
-                    DrawerMessage(R.string.moved_to_folder, listOf(appToMove.label, folder.name), layout)
+                    DrawerMessage(R.string.moved_to_folder, listOf(appToMove.label, folder.name), Undo(layout))
             }
         }
 
     override fun deleteFolder(folder: Folder) = change { layout ->
-        layout.withoutFolder(folder.id) to DrawerMessage(R.string.folder_deleted, listOf(folder.name), layout)
+        layout.withoutFolder(folder.id) to DrawerMessage(R.string.folder_deleted, listOf(folder.name), Undo(layout))
     }
 
     override fun setFolderApps(folder: Folder, selected: Set<String>) = change { layout ->
         val changed = layout.withFolderApps(folder.id, selected, state.value.apps)
-        changed to DrawerMessage(R.string.folder_apps_changed, listOf(folder.name), layout).takeIf { changed != layout }
+        changed to DrawerMessage(R.string.folder_apps_changed, listOf(folder.name), Undo(layout)).takeIf { changed != layout }
     }
 
     override fun acceptSuggestions(accepted: List<AcceptedFolder>) {
@@ -163,7 +175,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         change { layout ->
             val count = accepted.sumOf { it.apps.size }
             layout.withAccepted(accepted) { UUID.randomUUID().toString() } to
-                DrawerMessage(R.string.suggestions_accepted, listOf(count.toString()), layout).takeIf { count > 0 }
+                DrawerMessage(R.string.suggestions_accepted, listOf(count.toString()), Undo(layout)).takeIf { count > 0 }
         }
     }
 
@@ -178,14 +190,27 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         mutableState.update { it.arranged() }
     }
 
-    override fun setIconStyle(style: IconStyle) {
-        mutableState.update { it.copy(settings = it.settings.copy(icons = style)) }
-        save { settingsStore.write(state.value.settings) }
+    override fun setSettings(settings: Settings) {
+        if (!state.value.isLoaded) return
+        mutableState.update { it.copy(settings = settings) }
+        // Kept apart from saving: cancelled halfway, it would change the icons without redrawing them.
         viewModelScope.launch { applyIconStyle() }
+        // A slider sends many values in a row, only the last one is worth saving.
+        settingsSave?.cancel()
+        settingsSave = viewModelScope.launch {
+            delay(SAVE_DELAY_MS)
+            save { settingsStore.write(state.value.settings) }
+        }
     }
 
     private suspend fun applyIconStyle() = iconStyleLock.withLock {
-        if (installedApps.setIconStyle(state.value.settings.icons)) {
+        val settings = state.value.settings
+        val isDark = when (settings.look.colorMode) {
+            ColorMode.SYSTEM -> getApplication<Application>().resources.configuration.isNightModeActive
+            ColorMode.LIGHT -> false
+            ColorMode.DARK -> true
+        }
+        if (installedApps.setIconStyle(settings.icons, settings.grid.iconDp, isDark)) {
             mutableState.update { it.copy(iconEpoch = it.iconEpoch + 1) }
         }
     }
@@ -197,7 +222,28 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    override fun undo(layout: Layout) = change { layout to null }
+    override fun exportBackup(uri: Uri) {
+        viewModelScope.launch {
+            val text = encodeBackup(state.value.layout, state.value.settings)
+            val isSaved = writeText(getApplication(), uri, text)
+            showMessage(DrawerMessage(if (isSaved) R.string.backup_saved else R.string.backup_save_failed))
+        }
+    }
+
+    override fun importBackup(uri: Uri) {
+        viewModelScope.launch {
+            val backup = readText(getApplication(), uri)?.let(::decodeBackup)
+                ?: return@launch showMessage(DrawerMessage(R.string.backup_unreadable))
+            val previous = Undo(state.value.layout, state.value.settings)
+            change { backup.layout to DrawerMessage(R.string.backup_restored, undo = previous) }
+            setSettings(backup.settings)
+        }
+    }
+
+    override fun undo(undo: Undo) {
+        change { undo.layout to null }
+        undo.settings?.let(::setSettings)
+    }
 
     override fun messageShown(message: DrawerMessage) {
         mutableState.update { if (it.message === message) it.copy(message = null) else it }
@@ -241,6 +287,14 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     }
 
     private fun showFailure(app: AppEntry) {
-        mutableState.update { it.copy(message = DrawerMessage(R.string.launch_failed, listOf(app.label))) }
+        showMessage(DrawerMessage(R.string.launch_failed, listOf(app.label)))
+    }
+
+    private fun showMessage(message: DrawerMessage) {
+        mutableState.update { it.copy(message = message) }
+    }
+
+    private companion object {
+        const val SAVE_DELAY_MS = 300L
     }
 }
