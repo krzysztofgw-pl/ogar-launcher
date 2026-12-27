@@ -4,6 +4,9 @@
 
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Used only to ask Claude, after the user enters an API key and agrees to what is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Android asks for this in every widget host, but the user still agrees to adding widgets. -->
     <uses-permission
         android:name="android.permission.BIND_APPWIDGET"

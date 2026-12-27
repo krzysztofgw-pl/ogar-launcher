@@ -45,7 +45,7 @@ private const val BACKUP_FILE = "ogar-backup.json"
 
 /** Changes apply at once. The icons and the background show the result. */
 @Composable
-fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, onDismiss: () -> Unit) {
+fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, onClaude: () -> Unit, onDismiss: () -> Unit) {
     val settings = state.settings
     val preview = remember(state.apps, state.usage, settings.grid.columns) {
         val columns = settings.grid.columns
@@ -71,6 +71,11 @@ fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions
                 GridSection(settings, actions)
                 ListSection(settings, actions)
                 IconSection(state, actions)
+                SectionTitle(R.string.claude)
+                Help(if (state.claude.hasKey) R.string.claude_on else R.string.claude_off)
+                TextButton(onClick = onClaude, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text(stringResource(R.string.claude_settings))
+                }
                 BackupSection(actions, onDismiss)
                 Help(R.string.installed_version, BuildConfig.VERSION_NAME)
             }
@@ -252,7 +257,7 @@ private fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (
 }
 
 @Composable
-private fun SliderRow(title: String, value: Int, range: IntRange, step: Int = 1, onChange: (Int) -> Unit) {
+fun SliderRow(title: String, value: Int, range: IntRange, step: Int = 1, onChange: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         Slider(
@@ -291,7 +296,7 @@ private val IconShape.title: Int
     }
 
 @Composable
-private fun SectionTitle(text: Int) {
+fun SectionTitle(text: Int) {
     Text(
         text = stringResource(text),
         style = MaterialTheme.typography.titleSmall,
@@ -301,7 +306,7 @@ private fun SectionTitle(text: Int) {
 }
 
 @Composable
-private fun Help(text: Int, vararg args: Any) {
+fun Help(text: Int, vararg args: Any) {
     Text(
         text = stringResource(text, *args),
         style = MaterialTheme.typography.bodyMedium,
