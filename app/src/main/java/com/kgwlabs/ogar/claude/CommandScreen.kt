@@ -53,7 +53,10 @@ fun CommandScreen(
 ) {
     val language = stringResource(R.string.claude_language)
     val command = remember(text) {
-        commandOf(text, state.apps, state.arranged.folders, state.claude.record.excluded, language)
+        commandOf(
+            text, state.apps, state.arranged.folders, state.claude.record.excluded, language,
+            canSeeCalendar = state.claude.record.calendarIds.isNotEmpty(),
+        )
     }
     val context = LocalContext.current
     val work = state.claude.command

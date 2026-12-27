@@ -241,4 +241,9 @@
     <string name="command_message">Wybierz odbiorcę: %1$s</string>
     <string name="command_move">Przenieś do %1$s: %2$s</string>
     <string name="command_move_new">Utwórz folder %1$s z aplikacjami: %2$s</string>
+    <string name="calendar">Kalendarz</string>
+    <string name="calendar_help">Claude może odpowiadać na pytania takie jak „co mam jutro?”. Gdy polecenie wymaga kalendarza, Ogar wysyła tytuły, godziny i miejsca wydarzeń z kalendarzy włączonych poniżej, tylko z dni, o które Claude poprosi. Takie polecenie to dwa zapytania.</string>
+    <string name="calendar_choose">Wybierz kalendarze</string>
+    <string name="calendar_refused">Bez zgody Ogar nie odczyta kalendarza. Jeśli Android już nie pyta, zezwól na to w informacjach o aplikacji Ogar.</string>
+    <string name="calendar_none">Na tym telefonie nie ma kalendarzy.</string>
 </resources>

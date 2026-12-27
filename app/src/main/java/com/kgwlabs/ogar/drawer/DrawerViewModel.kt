@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.claude.CalendarReader
 import com.kgwlabs.ogar.claude.ClaudeActions
 import com.kgwlabs.ogar.claude.ClaudeAssistant
 import com.kgwlabs.ogar.claude.ClaudeRecord
@@ -101,6 +102,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         // Outside of every backup, as the key works only on this phone.
         vault = KeyVault(File(application.noBackupFilesDir, "claude-key")),
         store = JsonStore(File(application.noBackupFilesDir, "claude.json"), ClaudeRecord.serializer(), ClaudeRecord()),
+        calendar = CalendarReader(application),
     )
     override val claude: ClaudeActions get() = assistant
 
