@@ -38,4 +38,4 @@ The APK is written to `app/build/outputs/apk/debug/`. GitHub Actions runs the sa
 
 ## Dependencies
 
-Dependabot checks Gradle libraries and GitHub Actions every Monday. Minor and patch updates come in one pull request. Only stable releases are used, and an update is merged after the build passes.
+Dependabot checks Gradle libraries and GitHub Actions every Monday. Minor and patch updates come in one pull request. Only stable releases are used. Minor and patch updates merge on their own after the build passes, major ones wait for a review.
