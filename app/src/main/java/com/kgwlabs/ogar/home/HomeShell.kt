@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,12 +35,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val FLING_PX_PER_SECOND = 800f
 private const val OPENING_THRESHOLD = 0.2f
+private const val SWIPE_DOWN_DP = 48
 
 /** How far the drawer has slid over the home screens: 0 is closed, 1 is open. */
 @Stable
@@ -95,7 +98,8 @@ class HomePress(val wasVisible: Boolean)
 fun HomeShell(
     slide: DrawerSlide,
     homePress: HomePress?,
-    canSwipeUp: () -> Boolean,
+    canSwipe: () -> Boolean,
+    onSwipeDown: (() -> Unit)?,
     home: @Composable (onOpenDrawer: () -> Unit) -> Unit,
     /** [pullDown] belongs on the list that closes the drawer when it is pulled past its top. */
     drawer: @Composable (isVisible: Boolean, pullDown: Modifier) -> Unit,
@@ -118,7 +122,7 @@ fun HomeShell(
             Modifier
                 .placedWhen { slide.value < 1f }
                 .graphicsLayer { alpha = (1 - slide.value * 2).coerceIn(0f, 1f) }
-                .swipeUp(slide, scope, canSwipeUp),
+                .swipes(slide, scope, canSwipe, onSwipeDown),
         ) {
             home { slide.animateTo(scope, true) }
         }
@@ -143,14 +147,36 @@ private fun Modifier.placedWhen(isPlaced: () -> Boolean) = layout { measurable, 
     layout(content.width, content.height) { if (isPlaced()) content.place(0, 0) }
 }
 
-private fun Modifier.swipeUp(slide: DrawerSlide, scope: CoroutineScope, canSwipeUp: () -> Boolean) =
-    pointerInput(slide) {
+/** Up opens the drawer, following the finger. Down does what the user has chosen. */
+@Composable
+private fun Modifier.swipes(
+    slide: DrawerSlide,
+    scope: CoroutineScope,
+    canSwipe: () -> Boolean,
+    onSwipeDown: (() -> Unit)?,
+): Modifier {
+    val latestCanSwipe by rememberUpdatedState(canSwipe)
+    val latestOnSwipeDown by rememberUpdatedState(onSwipeDown)
+    return pointerInput(slide) {
         awaitEachGesture {
             // Widgets take every touch, so also the taken ones count.
             val down = awaitFirstDown(requireUnconsumed = false)
+            var isDownwards = false
             val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
-                if (over < 0 && canSwipeUp()) change.consume()
+                isDownwards = over > 0
+                if (latestCanSwipe() && (!isDownwards || latestOnSwipeDown != null)) change.consume()
             } ?: return@awaitEachGesture
+            if (isDownwards) {
+                var isDone = false
+                verticalDrag(start.id) { change ->
+                    change.consume()
+                    if (!isDone && change.position.y - down.position.y > SWIPE_DOWN_DP.dp.toPx()) {
+                        isDone = true
+                        latestOnSwipeDown?.invoke()
+                    }
+                }
+                return@awaitEachGesture
+            }
             val tracker = VelocityTracker()
             tracker.addPointerInputChange(start)
             verticalDrag(start.id) { change ->
@@ -162,6 +188,7 @@ private fun Modifier.swipeUp(slide: DrawerSlide, scope: CoroutineScope, canSwipe
             slide.settle(scope, tracker.calculateVelocity().y)
         }
     }
+}
 
 /** Pulls the drawer down once its list has reached the top. */
 private class PullDown(private val slide: DrawerSlide, private val scope: CoroutineScope) : NestedScrollConnection {

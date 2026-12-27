@@ -13,8 +13,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -24,9 +28,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -38,6 +42,7 @@ import com.kgwlabs.ogar.claude.ClaudeWork
 import com.kgwlabs.ogar.claude.SentRequest
 import com.kgwlabs.ogar.claude.SortingTask
 import com.kgwlabs.ogar.claude.readFolderPlan
+import com.kgwlabs.ogar.notifications.NotificationDots
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -108,6 +113,11 @@ class DrawerScreenTest {
             state.layout.withPin(app, folderId),
             DrawerMessage(com.kgwlabs.ogar.R.string.moved_out, listOf(app.label), Undo(state.layout)),
         )
+        override fun setHidden(app: AppEntry, isHidden: Boolean) {
+            val layout = state.layout.copy(hidden = if (isHidden) state.layout.hidden + app.id else state.layout.hidden - app.id)
+            val (hidden, visible) = splitHidden(state.apps + state.hiddenApps, layout.hidden)
+            state = state.copy(apps = visible, hiddenApps = hidden, layout = layout, arranged = arrange(visible, layout))
+        }
         override fun useRules(app: AppEntry) = set(state.layout.withoutPin(app, state.apps))
         override fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?) {
             val folder = Folder(folderId ?: "new", name, ruleWords)
@@ -145,6 +155,36 @@ class DrawerScreenTest {
         val layout = Layout(folders = listOf(Folder("gry", "Gry", listOf("gra", "szachy", "łamigłówki")), Folder("paczki", "Paczki", listOf("kurier", "paczkomat"))))
         state = DrawerState(true, apps, layout, arrange(apps, layout), usage)
         rule.setContent { OgarTheme { DrawerScreen(state, icons, actions, onOpenHome = {}, onAddToHome = {}) } }
+    }
+
+    @Test
+    fun `a hidden app is gone until it is shown again in the settings`() {
+        show()
+        rule.onNodeWithContentDescription("Budzik").performTouchInput { longClick() }
+        rule.onNodeWithText("Ukryj").performClick()
+        rule.onNodeWithContentDescription("Budzik").assertDoesNotExist()
+        rule.onNode(hasSetTextAction()).performTextInput("budzik")
+        rule.onNodeWithContentDescription("Budzik").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Ustawienia").performClick()
+        rule.onNodeWithText("Pokaż").performScrollTo().performClick()
+        assertEquals(emptyList<AppEntry>(), state.hiddenApps)
+        assertEquals(apps.size, state.apps.size)
+    }
+
+    @Test
+    fun `a dot marks an app and its folder`() {
+        NotificationDots.set(setOf(app("Budzik").packageKey, app("Szachy").packageKey, "10:test.zegar"))
+        try {
+            show()
+            screenshot("dots")
+            val marked = hasStateDescription("ma powiadomienie")
+            rule.onAllNodes(marked).assertCountEquals(2)
+            rule.onNode(marked and hasContentDescription("Budzik")).assertExists()
+            rule.onNode(marked and hasText("Gry")).assertExists()
+        } finally {
+            NotificationDots.set(emptySet())
+        }
     }
 
     @Test

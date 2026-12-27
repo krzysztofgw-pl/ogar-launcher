@@ -17,6 +17,8 @@ import android.widget.Button
 import android.widget.FrameLayout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -25,9 +27,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.kgwlabs.ogar.OgarApp
+import com.kgwlabs.ogar.drawer.HomeSettings
+import com.kgwlabs.ogar.drawer.Settings
+import com.kgwlabs.ogar.drawer.SwipeDown
 import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertEquals
@@ -107,6 +114,15 @@ class HomeActivityTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `swiping down can open the search`() {
+        val drawer = (compose.activity.application as OgarApp).drawer
+        compose.waitUntil(5_000) { compose.runOnUiThread { drawer.state.value.isLoaded } }
+        compose.runOnUiThread { drawer.setSettings(Settings(home = HomeSettings(SwipeDown.SEARCH))) }
+        compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.6f) }
+        compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused()
     }
 
     @Test

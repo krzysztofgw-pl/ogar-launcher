@@ -107,7 +107,7 @@ class HomeApps(
     val onEditFolder: (Folder) -> Unit,
     val onPickApps: (Folder) -> Unit,
 ) {
-    private val appsById = state.apps.associateBy { it.id }
+    private val appsById = (state.apps + state.hiddenApps).associateBy { it.id }
     private val foldersById = state.arranged.folders.associateBy { it.folder.id }
 
     fun app(shortcut: Shortcut): AppEntry? = appsById[shortcut.appId]

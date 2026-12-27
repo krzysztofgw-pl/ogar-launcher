@@ -23,7 +23,7 @@ In the settings you can change the grid, labels, folder order and the most used 
 
 You can also pick the icon shape, icons in system colors (Android 13 or newer) or an installed icon pack in the format used by Nova and most other launchers.
 
-Home screens are being tried out: three pages for widgets, apps and folders, and a dock below them. Hold a finger to arrange them. Swipe up to open the drawer. You can choose Ogar as the home app in the settings, or first open the home screens from the drawer menu.
+Home screens are being tried out: three pages for widgets, apps and folders, and a dock below them. Hold a finger to arrange them. Swipe up to open the drawer and down to open the notifications or the search. Icons can show notification dots, if you allow it in the system settings. You can choose Ogar as the home app in the settings, or first open the home screens from the drawer menu.
 
 The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
 

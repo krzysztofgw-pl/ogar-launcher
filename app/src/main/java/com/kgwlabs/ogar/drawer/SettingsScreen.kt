@@ -47,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kgwlabs.ogar.BuildConfig
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.notifications.NotificationDots
 import kotlin.math.roundToInt
 
 private const val BACKUP_FILE = "ogar-backup.json"
@@ -76,7 +77,8 @@ fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 LookSection(state, actions)
-                HomeAppSection()
+                HomeAppSection(settings, actions)
+                DotsSection()
                 GridSection(settings, actions)
                 ListSection(settings, actions)
                 IconSection(state, actions)
@@ -85,6 +87,7 @@ fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions
                 TextButton(onClick = onClaude, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Text(stringResource(R.string.claude_settings))
                 }
+                HiddenSection(state, icons, actions)
                 BackupSection(actions, onDismiss)
                 Help(R.string.installed_version, BuildConfig.VERSION_NAME)
             }
@@ -218,7 +221,7 @@ private fun IconSection(state: DrawerState, actions: DrawerActions) {
 
 /** Android lets only the user choose the home app, on its own screen. */
 @Composable
-private fun HomeAppSection() {
+private fun HomeAppSection(settings: Settings, actions: DrawerActions) {
     val context = LocalContext.current
     var isHomeApp by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
@@ -237,6 +240,63 @@ private fun HomeAppSection() {
         modifier = Modifier.padding(horizontal = 12.dp),
     ) {
         Text(stringResource(R.string.home_app_choose))
+    }
+    Text(
+        text = stringResource(R.string.swipe_down),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+    )
+    Choices(
+        options = listOf(
+            SwipeDown.NOTIFICATIONS to stringResource(R.string.swipe_down_notifications),
+            SwipeDown.SEARCH to stringResource(R.string.swipe_down_search),
+            SwipeDown.NOTHING to stringResource(R.string.swipe_down_nothing),
+        ),
+        selected = settings.home.swipeDown,
+        onSelect = { actions.setSettings(settings.copy(home = settings.home.copy(swipeDown = it))) },
+    )
+}
+
+/** Only the user can give access to notifications, on a screen of the system. */
+@Composable
+private fun DotsSection() {
+    val context = LocalContext.current
+    var isAllowed by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { isAllowed = NotificationDots.isAllowed(context) }
+    SectionTitle(R.string.dots)
+    Help(if (isAllowed) R.string.dots_on else R.string.dots_off)
+    TextButton(
+        onClick = {
+            val intent = Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                SystemSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                NotificationDots.component(context).flattenToString(),
+            )
+            try {
+                context.startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                Log.w("Ogar", "No system screen for access to notifications", e)
+            }
+        },
+        modifier = Modifier.padding(horizontal = 12.dp),
+    ) {
+        Text(stringResource(R.string.dots_change))
+    }
+}
+
+@Composable
+private fun HiddenSection(state: DrawerState, icons: IconSource, actions: DrawerActions) {
+    SectionTitle(R.string.hidden_apps)
+    Help(R.string.hidden_apps_help)
+    for (app in state.hiddenApps) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AppIcon(app, icons, state.iconEpoch, 40.dp)
+            Text(app.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = { actions.setHidden(app, false) }) { Text(stringResource(R.string.show_app)) }
+        }
     }
 }
 
