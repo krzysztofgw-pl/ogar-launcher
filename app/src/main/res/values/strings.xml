@@ -241,4 +241,9 @@
     <string name="command_message">Choose who gets it: %1$s</string>
     <string name="command_move">Move to %1$s: %2$s</string>
     <string name="command_move_new">Create the folder %1$s with: %2$s</string>
+    <string name="calendar">Calendar</string>
+    <string name="calendar_help">Claude can answer questions such as "what do I have tomorrow?". When a command needs the calendar, Ogar sends the titles, times and places of events from the calendars turned on here, only for the days Claude asks about. Such a command takes two requests.</string>
+    <string name="calendar_choose">Choose calendars</string>
+    <string name="calendar_refused">Without the permission Ogar cannot read the calendar. If Android no longer asks, allow it in the app info of Ogar.</string>
+    <string name="calendar_none">There are no calendars on this phone.</string>
 </resources>

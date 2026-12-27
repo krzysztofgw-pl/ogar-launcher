@@ -46,6 +46,8 @@ data class ClaudeRecord(
     val excluded: Set<String> = emptySet(),
     /** The user agreed once to what goes with every command. */
     val areCommandsAllowed: Boolean = false,
+    /** Calendars that Claude may see when a command needs them. */
+    val calendarIds: Set<Long> = emptySet(),
     /** Newest first. */
     val log: List<SentRequest> = emptyList(),
 ) {
@@ -83,6 +85,7 @@ data class ClaudeState(
     val spentNanos: Long = 0,
     val work: ClaudeWork = ClaudeWork.None,
     val command: CommandWork = CommandWork.None,
+    val calendars: List<CalendarInfo> = emptyList(),
 )
 
 /** What to sort and what the user agreed to send. */
@@ -109,6 +112,8 @@ interface ClaudeActions {
     /** Sends the command at once. */
     fun ask(command: Command)
     fun resetCommand()
+    fun findCalendars()
+    fun showCalendar(id: Long, isVisible: Boolean)
 }
 
 /** Guards the key, the spending limit and the log of everything sent to Claude. */
@@ -116,6 +121,7 @@ class ClaudeAssistant(
     private val scope: CoroutineScope,
     private val vault: KeyVault,
     private val store: JsonStore<ClaudeRecord>,
+    private val calendar: CalendarSource? = null,
     private val client: ClaudeClient = ApiClaudeClient(),
     private val now: () -> Long = System::currentTimeMillis,
     private val month: () -> YearMonth = YearMonth::now,
@@ -206,8 +212,7 @@ class ClaudeAssistant(
         mutableState.update { it.copy(command = CommandWork.Asking) }
         commandWork = scope.launch {
             val result = try {
-                val text = send(command.request, command.apps.size) { it }
-                CommandWork.Answered(readCommandAnswer(text, command) ?: throw ClaudeException(ClaudeProblem.ANSWER))
+                CommandWork.Answered(answerTo(command))
             } catch (e: ClaudeException) {
                 ensureActive()
                 Log.w("Ogar", "Claude did not take the command", e)
@@ -215,6 +220,25 @@ class ClaudeAssistant(
             }
             mutableState.update { it.copy(command = result) }
         }
+    }
+
+    private suspend fun answerTo(command: Command): CommandAnswer {
+        val text = send(command.request, command.apps.size) { it }
+        val answer = readCommandAnswer(text, command) ?: throw ClaudeException(ClaudeProblem.ANSWER)
+        val days = answer.needsCalendar ?: return answer
+        val events = calendar?.events(record.calendarIds, days.first, days.last).orEmpty()
+        return answerTo(command.copy(calendar = CalendarPart(days, events)))
+    }
+
+    override fun findCalendars() {
+        scope.launch {
+            val calendars = calendar?.calendars().orEmpty()
+            mutableState.update { it.copy(calendars = calendars) }
+        }
+    }
+
+    override fun showCalendar(id: Long, isVisible: Boolean) {
+        scope.launch { save { it.copy(calendarIds = if (isVisible) it.calendarIds + id else it.calendarIds - id) } }
     }
 
     private suspend fun askForPlan(task: SortingTask): List<FolderSuggestion> {

@@ -1,8 +1,12 @@
 package com.kgwlabs.ogar.claude
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.icu.text.NumberFormat
 import android.icu.util.Currency
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,17 +25,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.drawer.Help
 import com.kgwlabs.ogar.drawer.SectionTitle
@@ -63,6 +71,7 @@ fun ClaudeSettingsScreen(state: ClaudeState, actions: ClaudeActions, onDismiss: 
                     SectionTitle(R.string.commands)
                     Help(R.string.commands_help)
                     SwitchRow(stringResource(R.string.commands_allowed), state.record.areCommandsAllowed, actions::allowCommands)
+                    CalendarSection(state, actions)
                 }
                 SectionTitle(R.string.claude_spending)
                 Help(R.string.claude_spent, dollars(state.spentNanos))
@@ -111,6 +120,37 @@ private fun KeySection(hasKey: Boolean, actions: ClaudeActions) {
     Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Button(onClick = { actions.setKey(key) }, enabled = isValid) { Text(stringResource(R.string.save)) }
         TextButton(onClick = { uriHandler.openUri(KEYS_PAGE) }) { Text(stringResource(R.string.claude_key_get)) }
+    }
+}
+
+/** Every calendar is off until the user turns it on. */
+@Composable
+private fun CalendarSection(state: ClaudeState, actions: ClaudeActions) {
+    val context = LocalContext.current
+    fun isGranted() = context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+    var isAllowed by remember { mutableStateOf(isGranted()) }
+    var isRefused by remember { mutableStateOf(false) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        isAllowed = it
+        isRefused = !it
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { isAllowed = isGranted() }
+    LaunchedEffect(isAllowed) { if (isAllowed) actions.findCalendars() }
+
+    SectionTitle(R.string.calendar)
+    Help(R.string.calendar_help)
+    if (!isAllowed) {
+        if (isRefused) Help(R.string.calendar_refused)
+        TextButton(
+            onClick = { request.launch(Manifest.permission.READ_CALENDAR) },
+            modifier = Modifier.padding(horizontal = 12.dp),
+        ) { Text(stringResource(R.string.calendar_choose)) }
+        return
+    }
+    if (state.calendars.isEmpty()) Help(R.string.calendar_none)
+    for (calendar in state.calendars) {
+        val name = if (calendar.account.isEmpty() || calendar.account == calendar.name) calendar.name else "${calendar.name} (${calendar.account})"
+        SwitchRow(name, calendar.id in state.record.calendarIds) { actions.showCalendar(calendar.id, it) }
     }
 }
 

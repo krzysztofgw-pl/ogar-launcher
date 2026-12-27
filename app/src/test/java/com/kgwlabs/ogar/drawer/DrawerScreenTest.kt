@@ -110,6 +110,8 @@ class DrawerScreenTest {
                 val json = """{"reply":"Przeniosę dwie aplikacje.","actions":[{"kind":"move_apps","apps":$numbers,"text":"Rozrywka","place":"","start":"","end":"","seconds":0}]}"""
                 update { it.copy(command = CommandWork.Answered(readCommandAnswer(json, command)!!)) }
             }
+            override fun findCalendars() = Unit
+            override fun showCalendar(id: Long, isVisible: Boolean) = Unit
             override fun resetCommand() = update { it.copy(command = CommandWork.None) }
             override fun reset() = update { it.copy(work = ClaudeWork.None) }
         }

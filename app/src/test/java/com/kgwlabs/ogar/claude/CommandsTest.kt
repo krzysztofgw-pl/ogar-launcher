@@ -6,15 +6,26 @@ import android.provider.CalendarContract
 import com.kgwlabs.ogar.drawer.AppEntry
 import com.kgwlabs.ogar.drawer.Folder
 import com.kgwlabs.ogar.drawer.FolderContents
+import com.kgwlabs.ogar.drawer.JsonStore
 import com.kgwlabs.ogar.drawer.packageKey
+import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import javax.crypto.KeyGenerator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -22,6 +33,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class CommandsTest {
+    @get:Rule
+    val directory = TemporaryFolder()
+
     private val parcels = AppEntry("test.parcels", "Main", "Parcel Test")
     private val chess = AppEntry("test.chess", "Main", "Chess")
     private val secret = AppEntry("test.secret", "Main", "Secret")
@@ -103,5 +117,70 @@ class CommandsTest {
         val length = event.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0) - event.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0)
         assertEquals(3_600_000L, length)
         assertNull(CommandAction.OpenApp(chess).toIntent())
+    }
+
+    private val dentist = CalendarEvent("Dentist", start, start.plusHours(1), isAllDay = false, place = "Test Street 1")
+
+    @Test
+    fun `the calendar is asked for only when allowed and only once`() {
+        val asking = """{"reply":"","actions":[${action("read_calendar", start = "2027-01-05", end = "2027-03-01")}]}"""
+        assertNull(readCommandAnswer(asking, command))
+        val allowed = command.copy(canSeeCalendar = true)
+        val days = readCommandAnswer(asking, allowed)!!.needsCalendar!!
+        assertEquals(CalendarDays(LocalDate.of(2027, 1, 5), LocalDate.of(2027, 2, 5)), days)
+
+        val holiday = CalendarEvent("Holiday", days.first.atStartOfDay(), days.first.plusDays(2).atStartOfDay(), isAllDay = true)
+        val second = allowed.copy(calendar = CalendarPart(days, listOf(dentist, holiday)))
+        assertTrue("- 2027-01-04T18:05 to 2027-01-04T19:05; Dentist; Test Street 1" in second.request.text)
+        assertTrue("- 2027-01-05 to 2027-01-06, all day; Holiday" in second.request.text)
+        assertNull(readCommandAnswer(asking, second))
+    }
+
+    @Test
+    fun `events count for every day they touch`() {
+        val day = start.toLocalDate()
+        assertTrue(dentist.touches(day, day))
+        assertFalse(dentist.touches(day.plusDays(1), day.plusDays(2)))
+        val holiday = CalendarEvent("Holiday", day.atStartOfDay(), day.plusDays(1).atStartOfDay(), isAllDay = true)
+        assertTrue(holiday.touches(day, day))
+        assertFalse(holiday.touches(day.plusDays(1), day.plusDays(1)))
+    }
+
+    @Test
+    fun `only the days Claude asks for are read, from the chosen calendars`() = runBlocking {
+        val day = LocalDate.of(2027, 1, 5)
+        val sent = mutableListOf<ClaudeRequest>()
+        val read = mutableListOf<Triple<Set<Long>, LocalDate, LocalDate>>()
+        val source = object : CalendarSource {
+            override suspend fun calendars() = emptyList<CalendarInfo>()
+            override suspend fun events(calendarIds: Set<Long>, first: LocalDate, last: LocalDate): List<CalendarEvent> {
+                read += Triple(calendarIds, first, last)
+                return listOf(dentist)
+            }
+        }
+        val secret = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val assistant = ClaudeAssistant(
+            scope = CoroutineScope(Dispatchers.Default),
+            vault = KeyVault(File(directory.root, "key")) { secret }.apply { write("sk-ant-test") },
+            store = JsonStore(File(directory.root, "claude.json"), ClaudeRecord.serializer(), ClaudeRecord(calendarIds = setOf(7))),
+            calendar = source,
+            client = { _, request ->
+                sent += request
+                val isFirst = sent.size == 1
+                val actions = if (isFirst) action("read_calendar", start = "2027-01-05") else ""
+                ClaudeReply("""{"reply":"${if (isFirst) "" else "You have the dentist."}","actions":[$actions]}""", 1_000)
+            },
+        )
+        assistant.ask(command.copy(canSeeCalendar = true))
+        val state = withTimeout(10_000) {
+            assistant.state.first { it.command is CommandWork.Answered || it.command is CommandWork.Failed }
+        }
+
+        assertEquals("You have the dentist.", (state.command as CommandWork.Answered).answer.text)
+        assertEquals(listOf(Triple(setOf(7L), day, day)), read)
+        assertFalse("Dentist" in sent[0].text)
+        assertTrue("Dentist" in sent[1].text)
+        assertEquals(2, state.record.log.size)
+        assertEquals(2_000L, state.spentNanos)
     }
 }

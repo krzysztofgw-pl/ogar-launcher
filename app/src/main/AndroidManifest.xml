@@ -10,6 +10,9 @@
     <!-- Claude can set an alarm or a timer in the clock app when the user asks for it. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- Asked for only when the user wants Claude to see chosen calendars. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <!-- Swiping down on the home screen opens the notifications. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 
