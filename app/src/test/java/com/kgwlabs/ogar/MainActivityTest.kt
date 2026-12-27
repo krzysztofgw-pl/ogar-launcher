@@ -23,8 +23,7 @@ class MainActivityTest {
     fun `new folder is saved to disk`() {
         val file = File(rule.activity.filesDir, "layout.json")
         rule.waitUntil(5_000) { rule.runOnUiThread { rule.activity.isDrawerLoaded } }
-        rule.onNodeWithContentDescription("More options").performClick()
-        rule.onNodeWithText("New folder").performClick()
+        rule.onNodeWithContentDescription("New folder").performClick()
         rule.onNodeWithText("Name").performTextInput("Travel")
         rule.onNodeWithText("Save").performClick()
         rule.onNodeWithText("Travel").assertExists()

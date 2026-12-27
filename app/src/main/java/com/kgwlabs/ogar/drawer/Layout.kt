@@ -10,8 +10,16 @@ data class AppEntry(
     val userSerial: Long = 0,
     val isMainProfile: Boolean = true,
     val canUninstall: Boolean = true,
+    /** A constant from `ApplicationInfo.CATEGORY_*`. */
+    val systemCategory: Int = -1,
 ) {
     val id: String = "$userSerial:$packageName/$activityName"
+
+    /** Prepared once, because sorting and rules compare these texts many times. */
+    val normalizedLabel: String by lazy(LazyThreadSafetyMode.PUBLICATION) { normalize(label) }
+    val packageWords: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        packageName.split('.').map(::normalize)
+    }
 }
 
 @Serializable
@@ -21,9 +29,12 @@ data class Folder(
     val ruleWords: List<String> = emptyList(),
 )
 
-/** The user's manual choice. No [folderId] means "deliberately outside folders". */
+/**
+ * The user's choice. No [folderId] means "deliberately outside folders".
+ * An accepted suggestion is weaker than a manual setting: a folder rule can still move the app.
+ */
 @Serializable
-data class Pin(val folderId: String? = null)
+data class Pin(val folderId: String? = null, val isSuggestion: Boolean = false)
 
 /** Everything the user has set. Places given by rules are not stored, they are computed on the fly. */
 @Serializable
@@ -31,6 +42,7 @@ data class Layout(
     val version: Int = 1,
     val folders: List<Folder> = emptyList(),
     val pins: Map<String, Pin> = emptyMap(),
+    val hasRoundIcons: Boolean = false,
 ) {
     fun withFolder(folder: Folder): Layout =
         if (folders.any { it.id == folder.id }) {
@@ -48,7 +60,7 @@ data class Layout(
     fun withPin(app: AppEntry, folderId: String?): Layout = copy(pins = pins + (app.id to Pin(folderId)))
 }
 
-enum class PlacementSource { MANUAL, RULE, NONE }
+enum class PlacementSource { MANUAL, RULE, SUGGESTION, NONE }
 
 data class Placement(val folderId: String?, val source: PlacementSource)
 

@@ -80,6 +80,7 @@ fun AppOptionsSheet(
                                 when (placement.source) {
                                     PlacementSource.MANUAL -> R.string.placed_manually
                                     PlacementSource.RULE -> R.string.placed_by_rule
+                                    PlacementSource.SUGGESTION -> R.string.placed_by_suggestion
                                     PlacementSource.NONE -> R.string.placed_nowhere
                                 },
                             ),

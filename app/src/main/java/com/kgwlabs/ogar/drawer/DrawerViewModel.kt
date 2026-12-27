@@ -22,12 +22,20 @@ import kotlinx.coroutines.withContext
 /** A message at the bottom of the screen. [undo] is the layout from before the change. */
 data class DrawerMessage(@StringRes val text: Int, val args: List<String> = emptyList(), val undo: Layout? = null)
 
+/** A question above the drawer. At most one is shown at a time. */
+sealed interface DrawerCard {
+    data class Organize(val appCount: Int, val folderCount: Int) : DrawerCard
+    data class NewApp(val suggestion: NewAppSuggestion) : DrawerCard
+}
+
 data class DrawerState(
     val isLoaded: Boolean = false,
     val apps: List<AppEntry> = emptyList(),
     val layout: Layout = Layout(),
     val arranged: ArrangedApps = ArrangedApps(),
     val usage: Map<String, Double> = emptyMap(),
+    val suggestions: List<FolderSuggestion> = emptyList(),
+    val card: DrawerCard? = null,
     val message: DrawerMessage? = null,
     /** Grows when icons must be loaded again. */
     val iconEpoch: Int = 0,
@@ -42,6 +50,9 @@ interface DrawerActions {
     fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?)
     fun deleteFolder(folder: Folder)
     fun setFolderApps(folder: Folder, selected: Set<String>)
+    fun acceptSuggestions(accepted: List<AcceptedFolder>)
+    fun closeCard(card: DrawerCard)
+    fun setRoundIcons(isRound: Boolean)
     fun undo(layout: Layout)
     fun messageShown(message: DrawerMessage)
 }
@@ -50,7 +61,10 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     private val installedApps = InstalledApps(application)
     private val layoutStore = JsonStore(File(application.filesDir, "layout.json"), Layout.serializer(), Layout())
     private val usageStore = JsonStore(File(application.filesDir, "usage.json"), Usage.serializer(), Usage())
+    private val historyStore =
+        JsonStore(File(application.filesDir, "suggestions.json"), SuggestionHistory.serializer(), SuggestionHistory())
     private val writeLock = Mutex()
+    private var history = SuggestionHistory()
     private var usage = Usage()
 
     private val mutableState = MutableStateFlow(DrawerState())
@@ -58,8 +72,12 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     val icons: IconSource get() = installedApps
 
     private val stored: Job = viewModelScope.launch {
-        val (layout, savedUsage) = withContext(Dispatchers.IO) { layoutStore.read() to usageStore.read() }
-        usage = savedUsage
+        val layout = withContext(Dispatchers.IO) {
+            usage = usageStore.read()
+            history = historyStore.read()
+            layoutStore.read()
+        }
+        installedApps.isRound = layout.hasRoundIcons
         mutableState.update { it.copy(layout = layout) }
     }
 
@@ -78,14 +96,11 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         viewModelScope.launch {
             stored.join()
             val apps = installedApps.load()
-            mutableState.update {
-                it.copy(
-                    isLoaded = true,
-                    apps = apps,
-                    arranged = arrange(apps, it.layout),
-                    usage = usage.scores(System.currentTimeMillis()),
-                )
+            if (history.knownPackages == null) {
+                setHistory(history.copy(knownPackages = apps.mapTo(HashSet()) { it.packageKey }))
             }
+            val scores = usage.scores(System.currentTimeMillis())
+            mutableState.update { it.copy(isLoaded = true, apps = apps, usage = scores).arranged() }
         }
     }
 
@@ -138,7 +153,34 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         changed to DrawerMessage(R.string.folder_apps_changed, listOf(folder.name), layout).takeIf { changed != layout }
     }
 
-    override fun undo(layout: Layout) = change { layout to null }
+    override fun acceptSuggestions(accepted: List<AcceptedFolder>) {
+        setHistory(history.copy(isStartCardClosed = true))
+        change { layout ->
+            val count = accepted.sumOf { it.apps.size }
+            layout.withAccepted(accepted) { UUID.randomUUID().toString() } to
+                DrawerMessage(R.string.suggestions_accepted, listOf(count.toString()), layout).takeIf { count > 0 }
+        }
+    }
+
+    override fun closeCard(card: DrawerCard) {
+        setHistory(
+            when (card) {
+                is DrawerCard.Organize -> history.copy(isStartCardClosed = true)
+                is DrawerCard.NewApp ->
+                    history.copy(knownPackages = history.knownPackages.orEmpty() + card.suggestion.app.packageKey)
+            },
+        )
+        mutableState.update { it.arranged() }
+    }
+
+    override fun setRoundIcons(isRound: Boolean) {
+        installedApps.isRound = isRound
+        change { it.copy(hasRoundIcons = isRound) to null }
+        mutableState.update { it.copy(iconEpoch = it.iconEpoch + 1) }
+    }
+
+    /** Undo restores folders and settings of apps. The icon shape is a separate choice. */
+    override fun undo(layout: Layout) = change { layout.copy(hasRoundIcons = it.hasRoundIcons) to null }
 
     override fun messageShown(message: DrawerMessage) {
         mutableState.update { if (it.message === message) it.copy(message = null) else it }
@@ -148,8 +190,27 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         // Before the saved layout is read, a change would overwrite it.
         if (!state.value.isLoaded) return
         val (layout, message) = transform(state.value.layout)
-        mutableState.update { it.copy(layout = layout, arranged = arrange(it.apps, layout), message = message) }
+        mutableState.update { it.copy(layout = layout, message = message).arranged() }
         save { layoutStore.write(state.value.layout) }
+    }
+
+    /** Recomputes everything that follows from the installed apps, the layout and the history. */
+    private fun DrawerState.arranged(): DrawerState {
+        val arranged = arrange(apps, layout)
+        val suggestions = suggestFolders(arranged)
+        val newApp = suggestForNewApp(suggestions, layout, history)
+        val card = when {
+            newApp != null -> DrawerCard.NewApp(newApp)
+            suggestions.isNotEmpty() && !history.isStartCardClosed ->
+                DrawerCard.Organize(suggestions.sumOf { it.apps.size }, suggestions.size)
+            else -> null
+        }
+        return copy(arranged = arranged, suggestions = suggestions, card = card)
+    }
+
+    private fun setHistory(value: SuggestionHistory) {
+        history = value
+        save { historyStore.write(value) }
     }
 
     private fun save(write: () -> Unit) {
