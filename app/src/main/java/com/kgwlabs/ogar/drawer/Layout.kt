@@ -42,7 +42,6 @@ data class Layout(
     val version: Int = 1,
     val folders: List<Folder> = emptyList(),
     val pins: Map<String, Pin> = emptyMap(),
-    val hasRoundIcons: Boolean = false,
 ) {
     fun withFolder(folder: Folder): Layout =
         if (folders.any { it.id == folder.id }) {

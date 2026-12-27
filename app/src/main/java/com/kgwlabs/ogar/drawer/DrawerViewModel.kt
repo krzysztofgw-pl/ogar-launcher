@@ -36,6 +36,8 @@ data class DrawerState(
     val usage: Map<String, Double> = emptyMap(),
     val suggestions: List<FolderSuggestion> = emptyList(),
     val card: DrawerCard? = null,
+    val settings: Settings = Settings(),
+    val iconPacks: List<IconPackInfo> = emptyList(),
     val message: DrawerMessage? = null,
     /** Grows when icons must be loaded again. */
     val iconEpoch: Int = 0,
@@ -52,7 +54,8 @@ interface DrawerActions {
     fun setFolderApps(folder: Folder, selected: Set<String>)
     fun acceptSuggestions(accepted: List<AcceptedFolder>)
     fun closeCard(card: DrawerCard)
-    fun setRoundIcons(isRound: Boolean)
+    fun setIconStyle(style: IconStyle)
+    fun findIconPacks()
     fun undo(layout: Layout)
     fun messageShown(message: DrawerMessage)
 }
@@ -63,7 +66,9 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     private val usageStore = JsonStore(File(application.filesDir, "usage.json"), Usage.serializer(), Usage())
     private val historyStore =
         JsonStore(File(application.filesDir, "suggestions.json"), SuggestionHistory.serializer(), SuggestionHistory())
+    private val settingsStore = JsonStore(File(application.filesDir, "settings.json"), Settings.serializer(), Settings())
     private val writeLock = Mutex()
+    private val iconStyleLock = Mutex()
     private var history = SuggestionHistory()
     private var usage = Usage()
 
@@ -72,13 +77,12 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     val icons: IconSource get() = installedApps
 
     private val stored: Job = viewModelScope.launch {
-        val layout = withContext(Dispatchers.IO) {
+        val (layout, settings) = withContext(Dispatchers.IO) {
             usage = usageStore.read()
             history = historyStore.read()
-            layoutStore.read()
+            layoutStore.read() to settingsStore.read()
         }
-        installedApps.isRound = layout.hasRoundIcons
-        mutableState.update { it.copy(layout = layout) }
+        mutableState.update { it.copy(layout = layout, settings = settings) }
     }
 
     init {
@@ -95,6 +99,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     fun refresh() {
         viewModelScope.launch {
             stored.join()
+            applyIconStyle()
             val apps = installedApps.load()
             if (history.knownPackages == null) {
                 setHistory(history.copy(knownPackages = apps.mapTo(HashSet()) { it.packageKey }))
@@ -173,14 +178,26 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         mutableState.update { it.arranged() }
     }
 
-    override fun setRoundIcons(isRound: Boolean) {
-        installedApps.isRound = isRound
-        change { it.copy(hasRoundIcons = isRound) to null }
-        mutableState.update { it.copy(iconEpoch = it.iconEpoch + 1) }
+    override fun setIconStyle(style: IconStyle) {
+        mutableState.update { it.copy(settings = it.settings.copy(icons = style)) }
+        save { settingsStore.write(state.value.settings) }
+        viewModelScope.launch { applyIconStyle() }
     }
 
-    /** Undo restores folders and settings of apps. The icon shape is a separate choice. */
-    override fun undo(layout: Layout) = change { layout.copy(hasRoundIcons = it.hasRoundIcons) to null }
+    private suspend fun applyIconStyle() = iconStyleLock.withLock {
+        if (installedApps.setIconStyle(state.value.settings.icons)) {
+            mutableState.update { it.copy(iconEpoch = it.iconEpoch + 1) }
+        }
+    }
+
+    override fun findIconPacks() {
+        viewModelScope.launch {
+            val packs = installedApps.iconPacks()
+            mutableState.update { it.copy(iconPacks = packs) }
+        }
+    }
+
+    override fun undo(layout: Layout) = change { layout to null }
 
     override fun messageShown(message: DrawerMessage) {
         mutableState.update { if (it.message === message) it.copy(message = null) else it }

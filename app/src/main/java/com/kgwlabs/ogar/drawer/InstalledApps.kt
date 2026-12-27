@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.graphics.Bitmap
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +20,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -34,16 +37,38 @@ class InstalledApps(private val context: Context) : IconSource {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
     private val iconSize = (ICON_DP * context.resources.displayMetrics.density).toInt()
-    private val icons = LruCache<String, ImageBitmap>(600)
 
-    /** Icons already loaded keep the old shape, so the cache is emptied. */
-    var isRound: Boolean = false
-        set(value) {
-            if (field != value) {
-                field = value
-                icons.evictAll()
-            }
+    /** Replaced as a whole, so an icon still being drawn in the old look never lands among the new ones. */
+    @Volatile
+    private var iconSet = IconSet(IconLook(IconStyle(), null, 0), null)
+
+    /**
+     * Switches to a new look of icons. Colors and the date also count, because system colors follow
+     * the wallpaper and calendar icons show the day. Returns true if icons must be drawn again.
+     */
+    suspend fun setIconStyle(style: IconStyle): Boolean = withContext(Dispatchers.IO) {
+        val look = IconLook(
+            style = style,
+            colors = if (style.theme == IconTheme.SYSTEM_COLORS) systemColors() else null,
+            dayOfMonth = LocalDate.now().dayOfMonth,
+        )
+        if (look == iconSet.look) return@withContext false
+        val pack = style.pack?.takeIf { style.theme == IconTheme.PACK }?.let { IconPack.load(context, it) }
+        iconSet = IconSet(look, pack)
+        true
+    }
+
+    suspend fun iconPacks(): List<IconPackInfo> = withContext(Dispatchers.IO) { IconPack.installed(context) }
+
+    /** The same pairs of colors as in the system launcher. */
+    private fun systemColors(): IconColors {
+        val isDark = context.resources.configuration.isNightModeActive
+        return if (isDark) {
+            IconColors(context.getColor(android.R.color.system_neutral1_800), context.getColor(android.R.color.system_accent1_200))
+        } else {
+            IconColors(context.getColor(android.R.color.system_accent1_100), context.getColor(android.R.color.system_neutral2_700))
         }
+    }
 
     suspend fun load(): List<AppEntry> = withContext(Dispatchers.IO) {
         launcherApps.profiles.flatMap { user ->
@@ -71,22 +96,44 @@ class InstalledApps(private val context: Context) : IconSource {
         awaitClose { launcherApps.unregisterCallback(callback) }
     }
 
-    override fun cached(app: AppEntry): ImageBitmap? = icons.get(app.id)
+    override fun cached(app: AppEntry): ImageBitmap? = iconSet.cache.get(app.id)
 
-    override suspend fun load(app: AppEntry): ImageBitmap? = icons.get(app.id) ?: withContext(Dispatchers.IO) {
-        val user = userOf(app) ?: return@withContext null
-        val info = launcherApps.resolveActivity(Intent().setComponent(app.component()), user) ?: return@withContext null
-        val icon = renderIcon(info.getIcon(0), iconSize, isRound).toDrawable(context.resources)
-        context.packageManager.getUserBadgedIcon(icon, user)
-            .toBitmap(iconSize, iconSize)
-            .asImageBitmap()
-            .also { icons.put(app.id, it) }
+    override suspend fun load(app: AppEntry): ImageBitmap? {
+        val set = iconSet
+        return set.cache.get(app.id) ?: withContext(Dispatchers.IO) {
+            val user = userOf(app) ?: return@withContext null
+            val info = launcherApps.resolveActivity(Intent().setComponent(app.component()), user) ?: return@withContext null
+            val icon = draw(app, info, set).toDrawable(context.resources)
+            context.packageManager.getUserBadgedIcon(icon, user)
+                .toBitmap(iconSize, iconSize)
+                .asImageBitmap()
+                .also { set.cache.put(app.id, it) }
+        }
+    }
+
+    private fun draw(app: AppEntry, info: LauncherActivityInfo, set: IconSet): Bitmap {
+        val shape = set.look.style.shape
+        when (val fromPack = set.pack?.icon(app, set.look.dayOfMonth)) {
+            null -> Unit
+            is AdaptiveIconDrawable -> return renderIcon(fromPack, iconSize, shape)
+            // Flat icons from a pack already have their intended outline.
+            else -> return fromPack.toBitmap(iconSize, iconSize)
+        }
+        val icon = renderIcon(info.getIcon(0), iconSize, shape, set.look.colors)
+        return set.pack?.frame(app)?.let { renderFramed(icon, it) } ?: icon
     }
 
     fun forgetIcons(packageName: String) {
-        icons.snapshot().keys
+        val cache = iconSet.cache
+        cache.snapshot().keys
             .filter { it.substringAfter(':').substringBefore('/') == packageName }
-            .forEach(icons::remove)
+            .forEach(cache::remove)
+    }
+
+    private data class IconLook(val style: IconStyle, val colors: IconColors?, val dayOfMonth: Int)
+
+    private class IconSet(val look: IconLook, val pack: IconPack?) {
+        val cache = LruCache<String, ImageBitmap>(600)
     }
 
     fun launch(app: AppEntry): Boolean = start(app) { launcherApps.startMainActivity(app.component(), it, null, null) }

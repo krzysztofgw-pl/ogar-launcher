@@ -119,12 +119,12 @@ fun AppOptionsSheet(
                         Text(stringResource(R.string.use_rules))
                     }
                 }
-                FolderChoice(stringResource(R.string.no_folder), placement.folderId == null) {
+                RadioRow(stringResource(R.string.no_folder), placement.folderId == null) {
                     closeAfter { actions.moveTo(app, null) }
                 }
             }
             items(state.arranged.folders, key = { it.folder.id }) { (folder) ->
-                FolderChoice(folder.name, placement.folderId == folder.id) {
+                RadioRow(folder.name, placement.folderId == folder.id) {
                     closeAfter { actions.moveTo(app, folder.id) }
                 }
             }
@@ -133,7 +133,7 @@ fun AppOptionsSheet(
 }
 
 @Composable
-private fun FolderChoice(name: String, isSelected: Boolean, onClick: () -> Unit) {
+fun RadioRow(name: String, isSelected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
