@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                     icons = drawer.icons,
                     actions = drawer,
                     onOpenHome = { startActivity(Intent(this, HomeActivity::class.java)) },
+                    onAddToHome = { (application as OgarApp).addToHome(it) },
                 )
             }
         }

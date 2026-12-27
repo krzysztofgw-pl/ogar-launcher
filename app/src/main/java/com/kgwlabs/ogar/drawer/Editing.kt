@@ -54,6 +54,7 @@ fun AppOptionsSheet(
     icons: IconSource,
     actions: DrawerActions,
     onNewFolder: () -> Unit,
+    onAddToHome: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
@@ -98,6 +99,9 @@ fun AppOptionsSheet(
                             Text(stringResource(R.string.uninstall))
                         }
                     }
+                }
+                TextButton(onClick = { closeAfter(onAddToHome) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text(stringResource(R.string.add_to_home))
                 }
                 HorizontalDivider()
                 Row(

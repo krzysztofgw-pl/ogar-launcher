@@ -6,6 +6,8 @@ import kotlinx.serialization.Serializable
 const val HOME_PAGES = 3
 const val HOME_COLUMNS = 5
 const val HOME_ROWS = 8
+const val DOCK_SIZE = 6
+private const val NO_WIDGET = -1
 
 /** Position and size on a page, counted in cells. */
 @Serializable
@@ -27,16 +29,120 @@ data class PlacedWidget(
     val area: GridArea,
 )
 
+/** What an icon opens: one app or one folder from the drawer. */
 @Serializable
-data class HomeLayout(val version: Int = 1, val widgets: List<PlacedWidget> = emptyList()) {
+data class Shortcut(val appId: String? = null, val folderId: String? = null)
+
+@Serializable
+data class PlacedIcon(val shortcut: Shortcut, val page: Int, val column: Int, val row: Int) {
+    val area: GridArea get() = GridArea(column, row, 1, 1)
+}
+
+/** Something the user can drag. */
+sealed interface HomeItem {
+    data class OfWidget(val widget: PlacedWidget) : HomeItem
+    data class OfIcon(val icon: PlacedIcon) : HomeItem
+    data class OfDock(val index: Int) : HomeItem
+}
+
+/** Where an icon can be dropped. */
+sealed interface IconPlace {
+    data class OnPage(val page: Int, val column: Int, val row: Int) : IconPlace
+    data class InDock(val index: Int) : IconPlace
+}
+
+@Serializable
+data class HomeLayout(
+    val version: Int = 1,
+    val widgets: List<PlacedWidget> = emptyList(),
+    val icons: List<PlacedIcon> = emptyList(),
+    /** The row of icons visible on every page. Null until it is filled for the first time. */
+    val dock: List<Shortcut>? = null,
+) {
+    val dockIcons: List<Shortcut> get() = dock.orEmpty()
+
     fun canPlace(id: Int, page: Int, area: GridArea): Boolean =
-        area.isInsideGrid && widgets.none { it.id != id && it.page == page && it.area.overlaps(area) }
+        area.isInsideGrid && widgets.none { it.id != id && it.page == page && it.area.overlaps(area) } &&
+            icons.none { it.page == page && it.area.overlaps(area) }
 
     /** Unchanged when the place is taken or outside the grid. */
-    fun withArea(id: Int, area: GridArea): HomeLayout {
-        val widget = widgets.find { it.id == id } ?: return this
-        if (!canPlace(id, widget.page, area)) return this
-        return copy(widgets = widgets.map { if (it.id == id) it.copy(area = area) else it })
+    fun withArea(id: Int, page: Int, area: GridArea): HomeLayout {
+        if (!canPlace(id, page, area)) return this
+        return copy(widgets = widgets.map { if (it.id == id) it.copy(page = page, area = area) else it })
+    }
+
+    fun shortcutOf(item: HomeItem): Shortcut? = when (item) {
+        is HomeItem.OfWidget -> null
+        is HomeItem.OfIcon -> item.icon.shortcut
+        is HomeItem.OfDock -> dockIcons.getOrNull(item.index)
+    }
+
+    fun canPlaceIcon(place: IconPlace): Boolean = when (place) {
+        is IconPlace.InDock -> true
+        is IconPlace.OnPage -> {
+            val area = GridArea(place.column, place.row, 1, 1)
+            area.isInsideGrid && widgets.none { it.page == place.page && it.area.overlaps(area) }
+        }
+    }
+
+    /** An icon dropped on another one takes its place, and the other one goes where the first one was. */
+    fun withIconMoved(item: HomeItem, place: IconPlace): HomeLayout {
+        val shortcut = shortcutOf(item) ?: return this
+        if (!canPlaceIcon(place)) return this
+        return when (place) {
+            is IconPlace.OnPage -> {
+                val other = icons.find { it.page == place.page && it.column == place.column && it.row == place.row }
+                val placed = PlacedIcon(shortcut, place.page, place.column, place.row)
+                when {
+                    item is HomeItem.OfIcon && item.icon == other -> this
+                    item is HomeItem.OfIcon -> copy(
+                        icons = icons - setOfNotNull(item.icon, other) + placed +
+                            listOfNotNull(other?.let { item.icon.copy(shortcut = it.shortcut) }),
+                    )
+                    else -> {
+                        val index = (item as HomeItem.OfDock).index
+                        val rest = dockIcons.toMutableList().apply {
+                            if (other == null) removeAt(index) else set(index, other.shortcut)
+                        }
+                        copy(icons = icons - setOfNotNull(other) + placed, dock = rest)
+                    }
+                }
+            }
+            is IconPlace.InDock -> {
+                val changed = dockIcons.toMutableList()
+                when {
+                    item is HomeItem.OfDock -> {
+                        changed.removeAt(item.index)
+                        changed.add(place.index.coerceIn(0, changed.size), shortcut)
+                        copy(dock = changed)
+                    }
+                    changed.size < DOCK_SIZE -> {
+                        changed.add(place.index.coerceIn(0, changed.size), shortcut)
+                        copy(icons = icons - (item as HomeItem.OfIcon).icon, dock = changed)
+                    }
+                    else -> {
+                        val icon = (item as HomeItem.OfIcon).icon
+                        val other = changed.set(place.index.coerceIn(0, changed.lastIndex), shortcut)
+                        copy(icons = icons - icon + icon.copy(shortcut = other), dock = changed)
+                    }
+                }
+            }
+        }
+    }
+
+    fun withoutIcon(item: HomeItem): HomeLayout = when (item) {
+        is HomeItem.OfWidget -> this
+        is HomeItem.OfIcon -> copy(icons = icons - item.icon)
+        is HomeItem.OfDock -> copy(dock = dockIcons.filterIndexed { index, _ -> index != item.index })
+    }
+
+    /** Puts an icon in the first free cell, starting from [page]. Null when all pages are full. */
+    fun withNewIcon(shortcut: Shortcut, page: Int): HomeLayout? {
+        for (candidate in pagesFrom(page)) {
+            val area = freeArea(NO_WIDGET, candidate, 1, 1) ?: continue
+            return copy(icons = icons + PlacedIcon(shortcut, candidate, area.column, area.row))
+        }
+        return null
     }
 
     /**
@@ -44,18 +150,19 @@ data class HomeLayout(val version: Int = 1, val widgets: List<PlacedWidget> = em
      * in its own size is made smaller. Null when all pages are full.
      */
     fun withNewWidget(id: Int, page: Int, width: Int, height: Int): HomeLayout? {
-        val pages = (page until HOME_PAGES) + (0 until page)
         val sizes = generateSequence(width.coerceIn(1, HOME_COLUMNS) to height.coerceIn(1, HOME_ROWS)) { (w, h) ->
             if (w == 1 && h == 1) null else (w - 1).coerceAtLeast(1) to (h - 1).coerceAtLeast(1)
         }
         for ((w, h) in sizes) {
-            for (candidate in pages) {
+            for (candidate in pagesFrom(page)) {
                 val area = freeArea(id, candidate, w, h) ?: continue
                 return copy(widgets = widgets + PlacedWidget(id, candidate, area))
             }
         }
         return null
     }
+
+    private fun pagesFrom(page: Int) = (page until HOME_PAGES) + (0 until page)
 
     private fun freeArea(id: Int, page: Int, width: Int, height: Int): GridArea? {
         for (row in 0..HOME_ROWS - height) {

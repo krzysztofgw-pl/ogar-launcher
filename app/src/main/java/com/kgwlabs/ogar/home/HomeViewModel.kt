@@ -33,7 +33,10 @@ data class HomeState(
 interface HomeActions {
     fun setCellSize(widthDp: Float, heightDp: Float)
     fun findChoices()
-    fun move(id: Int, area: GridArea)
+    fun moveWidget(id: Int, page: Int, area: GridArea)
+    fun moveIcon(item: HomeItem, place: IconPlace)
+    fun removeIcon(item: HomeItem)
+    fun addIcons(shortcuts: List<Shortcut>, page: Int)
     fun remove(id: Int)
     fun restore(widget: PlacedWidget)
     fun messageShown(message: HomeMessage)
@@ -115,7 +118,30 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), H
         }
     }
 
-    override fun move(id: Int, area: GridArea) = setLayout(state.value.layout.withArea(id, area))
+    override fun moveWidget(id: Int, page: Int, area: GridArea) = setLayout(state.value.layout.withArea(id, page, area))
+
+    override fun moveIcon(item: HomeItem, place: IconPlace) = setLayout(state.value.layout.withIconMoved(item, place))
+
+    override fun removeIcon(item: HomeItem) = setLayout(state.value.layout.withoutIcon(item))
+
+    override fun addIcons(shortcuts: List<Shortcut>, page: Int) {
+        for (shortcut in shortcuts) addIcon(shortcut, page) ?: return show(HomeMessage(R.string.no_room_for_icon))
+    }
+
+    /** Returns the page where the icon was put, or null when there is no room. */
+    fun addIcon(shortcut: Shortcut, page: Int): Int? {
+        if (!state.value.isLoaded) return null
+        val layout = state.value.layout.withNewIcon(shortcut, page) ?: return null
+        setLayout(layout)
+        return layout.icons.last().page
+    }
+
+    /** The first dock holds the apps the user opens most. Later only the user changes it. */
+    fun fillDock(appIds: List<String>) {
+        val layout = state.value.layout
+        if (!state.value.isLoaded || layout.dock != null || appIds.isEmpty()) return
+        setLayout(layout.copy(dock = appIds.map { Shortcut(appId = it) }))
+    }
 
     /** Android forgets the widget only after the message is gone, so that it can come back with its configuration. */
     override fun remove(id: Int) {

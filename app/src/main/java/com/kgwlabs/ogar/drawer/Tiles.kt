@@ -16,12 +16,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kgwlabs.ogar.R
 
+/** Keeps labels readable on the wallpaper. */
+val LocalLabelShadow = compositionLocalOf<Shadow?> { null }
 
 @Composable
 fun AppIcon(app: AppEntry, icons: IconSource, iconEpoch: Int, size: Dp, modifier: Modifier = Modifier) {
@@ -144,6 +148,7 @@ private fun TileLabel(label: String) {
             },
             lineHeight = 15.sp * scale,
             letterSpacing = 0.sp,
+            shadow = LocalLabelShadow.current,
         ),
         textAlign = TextAlign.Center,
         // A single word cannot be split well, so it ends with an ellipsis if it still does not fit.

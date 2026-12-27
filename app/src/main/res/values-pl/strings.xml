@@ -99,9 +99,8 @@
     <string name="backup_unreadable">To nie jest kopia ustawień Ogara albo plik jest uszkodzony. Nic się nie zmieniło.</string>
     <string name="backup_restored">Przywrócono foldery i ustawienia</string>
     <string name="home_screens">Ekrany główne</string>
-    <string name="home_empty">Przesuń palcem w górę, żeby zobaczyć aplikacje. Przytrzymaj palec, żeby układać widgety.</string>
+    <string name="home_empty">Przesuń palcem w górę, żeby zobaczyć aplikacje. Przytrzymaj palec, żeby dodać widgety i ikony.</string>
     <string name="add_widget">Dodaj widget</string>
-    <string name="edit_widgets">Ułóż</string>
     <string name="done">Gotowe</string>
     <string name="apps">Aplikacje</string>
     <string name="remove_widget">Usuń widget</string>
@@ -204,4 +203,11 @@
     <string name="home_app_on">Ogar jest ekranem głównym tego telefonu.</string>
     <string name="home_app_off">Po naciśnięciu przycisku ekranu głównego otwiera się inna aplikacja. Możesz wybrać Ogara i w tym samym miejscu wrócić do poprzedniej.</string>
     <string name="home_app_choose">Wybierz ekran główny</string>
+    <string name="add_icons">Dodaj aplikacje</string>
+    <string name="add_icons_title">Aplikacje i foldery na ekran główny</string>
+    <string name="add_to_home">Dodaj do ekranu głównego</string>
+    <string name="added_to_home">%1$s jest na stronie %2$d ekranu głównego</string>
+    <string name="no_room_for_icon">Na ekranach głównych nie ma już miejsca</string>
+    <string name="remove_icon">Usuń %1$s z ekranu głównego</string>
+    <string name="missing_app">brakująca aplikacja</string>
 </resources>
