@@ -6,6 +6,6 @@ local.properties
 *.iml
 *.apk
 *.aab
-# Klucze nigdy nie trafiają do repozytorium
+# Keys never go into the repository
 *.jks
 *.keystore

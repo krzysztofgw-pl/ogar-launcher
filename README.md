@@ -1,19 +1,37 @@
 # Ogar
 
-Ogar Launcher: launcher na Androida z folderami na liście aplikacji, widgetami i asystentem Claude.
+Ogar Launcher is an Android launcher with folders in the app drawer, widgets and a Claude assistant. The name is Polish for a scent hound.
 
-## Budowanie
+It is at an early stage: the app drawer works, home screens and the assistant are not there yet.
 
-Potrzebne są JDK 21 i Android SDK (platforma 37).
+## What works now
+
+The app drawer with folders. It opens from its own icon and runs next to your current launcher. The first matching point decides where an app goes:
+
+1. your manual setting, which automation never touches,
+2. a folder rule, meaning words from the app name or its package name,
+3. the list outside folders.
+
+The layout and launch counts stay on the phone. The app has no internet access.
+
+The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
+
+## Building
+
+You need JDK 21 and the Android SDK (platform 37).
 
 ```
-./gradlew assembleDebug lintDebug
+./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-Plik APK powstaje w `app/build/outputs/apk/debug/`. GitHub sprawdza po każdej zmianie, czy aplikacja się buduje.
+The APK is written to `app/build/outputs/apk/debug/`. GitHub Actions runs the same command on every pull request.
 
-## Wersje
+## Versions
 
-- Wersja testowa ma identyfikator `com.kgwlabs.ogar.dev`. Wersje do instalowania na telefonie podpisuje stały klucz ze zmiennych `OGAR_DEV_KEYSTORE` i `OGAR_DEV_KEYSTORE_PASSWORD`, a rosnący numer podaje `OGAR_BUILD_NUMBER`. Dzięki temu każda kolejna instaluje się jako aktualizacja.
-- Wersja do Sklepu Play ma identyfikator `com.kgwlabs.ogar` i osobny klucz.
-- Żaden klucz nie leży w repozytorium.
+- The test version uses the ID `com.kgwlabs.ogar.dev`. Builds meant for a phone are signed with a fixed key taken from `OGAR_DEV_KEYSTORE` and `OGAR_DEV_KEYSTORE_PASSWORD`, and `OGAR_BUILD_NUMBER` sets the growing version number. This way each new build installs as an update.
+- The Play Store version uses the ID `com.kgwlabs.ogar` and a separate key.
+- No keys are kept in this repository.
+
+## Dependencies
+
+Dependabot checks Gradle libraries and GitHub Actions every Monday. Minor and patch updates come in one pull request. Only stable releases are used, and an update is merged after the build passes.

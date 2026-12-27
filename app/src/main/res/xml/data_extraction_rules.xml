@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Układ i ustawienia będą miały własną kopię zapasową. Dane aplikacji nie trafiają do chmury. -->
+<!-- The layout and settings will get their own backup. App data does not go to the cloud. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />
