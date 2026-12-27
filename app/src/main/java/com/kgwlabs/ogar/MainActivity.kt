@@ -2,6 +2,7 @@ package com.kgwlabs.ogar
 
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -31,6 +32,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The renderer learns only once, before the first frame, that it has to clear the window. Without
+        // this, a see-through background chosen later would keep traces of the previous frames.
+        window.setFormat(PixelFormat.TRANSLUCENT)
         setContent {
             val state by drawer.state.collectAsStateWithLifecycle()
             val isDark = when (state.settings.look.colorMode) {
