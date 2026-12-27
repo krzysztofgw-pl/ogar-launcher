@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ogar</string>
+    <string name="installed_version">Version %1$s</string>
+    <string name="foundation_ready">The foundation works. The app list with folders comes next.</string>
+</resources>
