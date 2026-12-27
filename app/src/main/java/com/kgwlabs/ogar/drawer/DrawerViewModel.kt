@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kgwlabs.ogar.OgarApp
 import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.claude.CalendarReader
 import com.kgwlabs.ogar.claude.ClaudeActions
@@ -12,6 +13,7 @@ import com.kgwlabs.ogar.claude.ClaudeAssistant
 import com.kgwlabs.ogar.claude.ClaudeRecord
 import com.kgwlabs.ogar.claude.ClaudeState
 import com.kgwlabs.ogar.claude.KeyVault
+import com.kgwlabs.ogar.home.HomeLayout
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -27,8 +29,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** State from before a change. [settings] is given only if they changed too. */
-data class Undo(val layout: Layout, val settings: Settings? = null)
+/** State from before a change. [settings] and [home] are given only if they changed too. */
+data class Undo(val layout: Layout, val settings: Settings? = null, val home: HomeLayout? = null)
 
 /** A message at the bottom of the screen. */
 data class DrawerMessage(@StringRes val text: Int, val args: List<String> = emptyList(), val undo: Undo? = null)
@@ -265,9 +267,12 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
+    /** Taken only when needed, because both models are created by the application. */
+    private val home get() = getApplication<OgarApp>().home
+
     override fun exportBackup(uri: Uri) {
         viewModelScope.launch {
-            val text = encodeBackup(state.value.layout, state.value.settings)
+            val text = encodeBackup(state.value.layout, state.value.settings, home.savedIcons())
             val isSaved = writeText(getApplication(), uri, text)
             showMessage(DrawerMessage(if (isSaved) R.string.backup_saved else R.string.backup_save_failed))
         }
@@ -277,9 +282,10 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
         viewModelScope.launch {
             val backup = readText(getApplication(), uri)?.let(::decodeBackup)
                 ?: return@launch showMessage(DrawerMessage(R.string.backup_unreadable))
-            val previous = Undo(state.value.layout, state.value.settings)
+            val previous = Undo(state.value.layout, state.value.settings, backup.home?.let { home.savedIcons() })
             change { backup.layout to DrawerMessage(R.string.backup_restored, undo = previous) }
             setSettings(backup.settings)
+            backup.home?.let { home.restoreIcons(it) }
         }
     }
 
@@ -300,6 +306,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     override fun undo(undo: Undo) {
         change { undo.layout to null }
         undo.settings?.let(::setSettings)
+        undo.home?.let { viewModelScope.launch { home.restoreIcons(it) } }
     }
 
     override fun messageShown(message: DrawerMessage) {

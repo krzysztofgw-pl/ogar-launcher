@@ -87,11 +87,12 @@
     <string name="labels_one_line">Jeden wiersz</string>
     <string name="labels_two_lines">Dwa wiersze</string>
     <string name="app_list">Lista aplikacji</string>
+    <string name="search_on_top">Wyszukiwarka na górze</string>
     <string name="folders_first">Foldery przed aplikacjami</string>
     <string name="folder_preview_nine">Dziewięć ikon w podglądzie folderu</string>
     <string name="most_used_count">Liczba najczęściej używanych: %1$d</string>
     <string name="backup">Kopia ustawień</string>
-    <string name="backup_help">Plik zawiera foldery, reguły, miejsca aplikacji i ustawienia. Widać w nim Twoje aplikacje, więc nie udostępniaj go publicznie.</string>
+    <string name="backup_help">Plik zawiera foldery, reguły, miejsca aplikacji, ikony z ekranów głównych i ustawienia. Nie ma w nim widgetów, bo Android wiąże je z tym telefonem. Widać w nim Twoje aplikacje, więc nie udostępniaj go publicznie.</string>
     <string name="backup_save">Zapisz do pliku</string>
     <string name="backup_restore">Przywróć z pliku</string>
     <string name="backup_saved">Zapisano kopię ustawień</string>

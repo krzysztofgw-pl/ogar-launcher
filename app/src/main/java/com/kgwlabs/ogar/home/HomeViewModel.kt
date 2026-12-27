@@ -47,7 +47,7 @@ private const val PENDING_ID = "pendingId"
 private const val PENDING_PAGE = "pendingPage"
 
 class HomeViewModel(application: Application) : AndroidViewModel(application), HomeActions {
-    // Widget numbers mean nothing on another phone, so they stay out of the settings backup.
+    // Widget numbers mean nothing on another phone, so only icons go to the settings backup.
     private val store = JsonStore(File(application.filesDir, "home.json"), HomeLayout.serializer(), HomeLayout())
     private val saved = application.getSharedPreferences("home", Context.MODE_PRIVATE)
     private val writeLock = Mutex()
@@ -141,6 +141,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), H
         val layout = state.value.layout
         if (!state.value.isLoaded || layout.dock != null || appIds.isEmpty()) return
         setLayout(layout.copy(dock = appIds.map { Shortcut(appId = it) }))
+    }
+
+    /** What the backup keeps. */
+    suspend fun savedIcons(): HomeLayout {
+        stored.join()
+        return state.value.layout.copy(widgets = emptyList())
+    }
+
+    suspend fun restoreIcons(saved: HomeLayout) {
+        stored.join()
+        setLayout(state.value.layout.withIconsFrom(saved))
     }
 
     /** Android forgets the widget only after the message is gone, so that it can come back with its configuration. */

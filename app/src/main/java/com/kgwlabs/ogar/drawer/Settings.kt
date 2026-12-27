@@ -52,6 +52,7 @@ data class LookSettings(
     val backgroundPercent: Int = 100,
     /** Picks the background from the wallpaper. Moving the slider turns it off. */
     val isBackgroundAutomatic: Boolean = false,
+    val isSearchOnTop: Boolean = false,
 )
 
 enum class SwipeDown { NOTIFICATIONS, SEARCH, NOTHING }

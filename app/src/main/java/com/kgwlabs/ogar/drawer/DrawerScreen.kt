@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -176,27 +177,32 @@ fun DrawerScreen(
                 return@Box
             }
 
+            val isSearchOnTop = state.settings.look.isSearchOnTop
+            val searchBar = @Composable {
+                SearchBar(
+                    isOnTop = isSearchOnTop,
+                    opacity = opacity,
+                    query = query,
+                    focus = searchFocus,
+                    onQueryChange = { query = it },
+                    onSearch = {
+                        val found = search(state.apps, query, state.usage).firstOrNull()
+                        if (found != null) actions.launch(found) else if (state.claude.hasKey) askClaude()
+                    },
+                    onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
+                    onOrganize = { overlay = Overlay.Organize() },
+                    onSettings = { overlay = Overlay.Settings },
+                    onHome = onOpenHome,
+                )
+            }
+            val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
             Scaffold(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                contentWindowInsets = WindowInsets.safeDrawing.only(if (isSearchOnTop) sides + WindowInsetsSides.Bottom else sides),
                 snackbarHost = { SnackbarHost(snackbar) },
-                bottomBar = {
-                    SearchBar(
-                        opacity = opacity,
-                        query = query,
-                        focus = searchFocus,
-                        onQueryChange = { query = it },
-                        onSearch = {
-                            val found = search(state.apps, query, state.usage).firstOrNull()
-                            if (found != null) actions.launch(found) else if (state.claude.hasKey) askClaude()
-                        },
-                        onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
-                        onOrganize = { overlay = Overlay.Organize() },
-                        onSettings = { overlay = Overlay.Settings },
-                        onHome = onOpenHome,
-                    )
-                },
+                topBar = { if (isSearchOnTop) searchBar() },
+                bottomBar = { if (!isSearchOnTop) searchBar() },
             ) { padding ->
                 when {
                     !state.isLoaded -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
@@ -208,8 +214,8 @@ fun DrawerScreen(
                     else -> LazyVerticalGrid(
                         columns = GridCells.Fixed(state.settings.grid.columns),
                         state = gridState,
-                        contentPadding = gridPadding(padding),
-                        modifier = gridModifier.padding(bottom = padding.calculateBottomPadding()),
+                        contentPadding = gridPadding(padding, isSearchOnTop),
+                        modifier = gridModifier.searchBarPadding(padding, isSearchOnTop),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         state.card?.let { card ->
@@ -369,13 +375,16 @@ fun DrawerScreen(
     }
 }
 
-/** The bottom is left out, because with a see-through background the list must not go under the search bar. */
-private fun gridPadding(scaffold: PaddingValues) = PaddingValues(
+/** The side of the search bar is left out, because with a see-through background the list must not go under it. */
+private fun gridPadding(scaffold: PaddingValues, isSearchOnTop: Boolean) = PaddingValues(
     start = 8.dp,
     end = 8.dp,
-    top = scaffold.calculateTopPadding() + 12.dp,
-    bottom = 12.dp,
+    top = 12.dp + if (isSearchOnTop) 0.dp else scaffold.calculateTopPadding(),
+    bottom = 12.dp + if (isSearchOnTop) scaffold.calculateBottomPadding() else 0.dp,
 )
+
+private fun Modifier.searchBarPadding(scaffold: PaddingValues, isSearchOnTop: Boolean) =
+    if (isSearchOnTop) padding(top = scaffold.calculateTopPadding()) else padding(bottom = scaffold.calculateBottomPadding())
 
 @Composable
 private fun MessageEffect(message: DrawerMessage?, snackbar: SnackbarHostState, actions: DrawerActions) {
@@ -402,6 +411,7 @@ private fun SearchResults(
     onOptions: (AppEntry) -> Unit,
     onAsk: () -> Unit,
 ) {
+    val isSearchOnTop = state.settings.look.isSearchOnTop
     val results = remember(query, state.apps, state.usage) { search(state.apps, query, state.usage) }
     if (results.isEmpty()) {
         NoResults(query, onAsk.takeIf { state.claude.hasKey }, Modifier.padding(padding))
@@ -409,8 +419,8 @@ private fun SearchResults(
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(state.settings.grid.columns),
-        contentPadding = gridPadding(padding),
-        modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+        contentPadding = gridPadding(padding, isSearchOnTop),
+        modifier = Modifier.searchBarPadding(padding, isSearchOnTop),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(results, key = { it.id }) { app ->
@@ -458,6 +468,7 @@ fun searchInStore(context: Context, query: String) {
 
 @Composable
 private fun SearchBar(
+    isOnTop: Boolean,
     opacity: Float,
     query: String,
     focus: FocusRequester,
@@ -472,8 +483,7 @@ private fun SearchBar(
         Row(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .navigationBarsPadding()
-                .imePadding()
+                .then(if (isOnTop) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding().imePadding())
                 .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

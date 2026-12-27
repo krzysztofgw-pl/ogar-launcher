@@ -162,6 +162,9 @@ private fun ListSection(settings: Settings, actions: DrawerActions) {
     val mostUsed = settings.mostUsed
 
     SectionTitle(R.string.app_list)
+    SwitchRow(stringResource(R.string.search_on_top), settings.look.isSearchOnTop) {
+        actions.setSettings(settings.copy(look = settings.look.copy(isSearchOnTop = it)))
+    }
     SwitchRow(stringResource(R.string.folders_first), folders.areFirst) {
         actions.setSettings(settings.copy(folders = folders.copy(areFirst = it)))
     }

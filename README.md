@@ -2,7 +2,7 @@
 
 Ogar Launcher is an Android launcher with folders in the app drawer, widgets and a Claude assistant. The name is Polish for a scent hound.
 
-It is at an early stage: the app drawer works, home screens hold widgets and icons, and the assistant can so far just sort apps.
+It is at an early stage: the app drawer works, home screens hold widgets and icons, and the assistant sorts apps and takes commands.
 
 ## What works now
 
@@ -21,7 +21,7 @@ Claude also takes commands typed in the app search, such as "wake me up at 6:30"
 
 The layout and launch counts stay on the phone. Ogar uses the internet only for the requests to Claude that you start.
 
-In the settings you can change the grid, labels, folder order and the most used row, choose a light or dark look, and let the wallpaper show through the drawer. Folders and settings can be saved to a file and restored.
+In the settings you can change the grid, labels, place of the search bar, folder order and the most used row, choose a light or dark look, and let the wallpaper show through the drawer. Folders, icons on the home screens and settings can be saved to a file and restored. Widgets have to be added again on a new phone.
 
 You can also pick the icon shape, icons in system colors (Android 13 or newer) or an installed icon pack in the format used by Nova and most other launchers.
 
