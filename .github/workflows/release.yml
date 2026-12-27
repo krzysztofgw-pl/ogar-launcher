@@ -1,10 +1,14 @@
 name: Release test version
 
 # Publishes a signed test version for phones after every change to the app on main.
+# Merges made by GitHub itself (Dependabot updates) do not start workflows, so the weekly
+# run picks them up.
 on:
   push:
     branches: [main]
-    paths: ["app/**", "gradle/**", "*.kts", "gradle.properties", ".github/workflows/release.yml"]
+    paths: ["app/**", "gradle/**", "*.kts", "gradle.properties"]
+  schedule:
+    - cron: "0 5 * * 2"
   workflow_dispatch:
 
 permissions:
@@ -24,13 +28,28 @@ jobs:
       EXPECTED_CERTIFICATE: b3345337733d011efabf1a0fe2933fbd9c1f2a26ccd621ffd1a9b6297f85d5f5
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Look for unpublished changes
+        id: changes
+        run: |
+          last=$(git tag --list 'v*' --sort=-version:refname | head -1)
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$last" ] &&
+            git diff --quiet "$last" HEAD -- app gradle '*.kts' gradle.properties; then
+            echo "Nothing new since $last."
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v6
+        if: steps.changes.outputs.found == 'true'
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+        if: steps.changes.outputs.found == 'true'
 
       - name: Test and build
+        if: steps.changes.outputs.found == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.OGAR_DEV_KEYSTORE_BASE64 }}
           OGAR_DEV_KEYSTORE_PASSWORD: ${{ secrets.OGAR_DEV_KEYSTORE_PASSWORD }}
@@ -46,6 +65,7 @@ jobs:
           ./gradlew --no-configuration-cache testDebugUnitTest assemblePreview
 
       - name: Check the signature
+        if: steps.changes.outputs.found == 'true'
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --print-certs app/build/outputs/apk/preview/app-preview.apk | grep -q "$EXPECTED_CERTIFICATE" || {
@@ -54,6 +74,7 @@ jobs:
           }
 
       - name: Publish
+        if: steps.changes.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
