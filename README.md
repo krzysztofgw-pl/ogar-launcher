@@ -16,6 +16,10 @@ The layout and launch counts stay on the phone. The app has no internet access.
 
 The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
 
+## Trying it
+
+Test versions are in [Releases](https://github.com/krzysztofgw-pl/ogar-launcher/releases). They need Android 12 or newer, and each one installs as an update of the previous one.
+
 ## Building
 
 You need JDK 21 and the Android SDK (platform 37).
@@ -28,7 +32,7 @@ The APK is written to `app/build/outputs/apk/debug/`. GitHub Actions runs the sa
 
 ## Versions
 
-- The test version uses the ID `com.kgwlabs.ogar.dev`. Builds meant for a phone are signed with a fixed key taken from `OGAR_DEV_KEYSTORE` and `OGAR_DEV_KEYSTORE_PASSWORD`, and `OGAR_BUILD_NUMBER` sets the growing version number. This way each new build installs as an update.
+- The test version uses the ID `com.kgwlabs.ogar.dev`. Builds meant for a phone come from `./gradlew assemblePreview`, which shrinks the app with R8. They are signed with a fixed key taken from `OGAR_DEV_KEYSTORE` and `OGAR_DEV_KEYSTORE_PASSWORD`, and `OGAR_BUILD_NUMBER` sets the growing version number. This way each new build installs as an update.
 - The Play Store version uses the ID `com.kgwlabs.ogar` and a separate key.
 - No keys are kept in this repository.
 

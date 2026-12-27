@@ -47,6 +47,14 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        // The version handed over for testing on phones: small and as smooth as a release,
+        // but with the ID and key of the test version, so it installs as its update.
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".dev"
+            signingConfig = signingConfigs.findByName("dev") ?: signingConfigs.getByName("debug")
+        }
     }
 
     buildFeatures {
