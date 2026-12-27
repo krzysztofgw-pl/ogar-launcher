@@ -1,0 +1,168 @@
+package com.kgwlabs.ogar.home
+
+import android.app.Application
+import androidx.annotation.StringRes
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.drawer.JsonStore
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** A message at the bottom. [removed] is a widget that can still be brought back. */
+data class HomeMessage(@StringRes val text: Int, val removed: PlacedWidget? = null)
+
+data class HomeState(
+    val isLoaded: Boolean = false,
+    val layout: HomeLayout = HomeLayout(),
+    /** Null until the list of widgets is read. */
+    val choices: List<WidgetChoice>? = null,
+    val message: HomeMessage? = null,
+)
+
+interface HomeActions {
+    fun setCellSize(widthDp: Float, heightDp: Float)
+    fun findChoices()
+    fun move(id: Int, area: GridArea)
+    fun remove(id: Int)
+    fun restore(widget: PlacedWidget)
+    fun messageShown(message: HomeMessage)
+}
+
+private const val PENDING_ID = "pendingId"
+private const val PENDING_PAGE = "pendingPage"
+
+class HomeViewModel(application: Application, private val saved: SavedStateHandle) :
+    AndroidViewModel(application), HomeActions {
+    // Widget numbers mean nothing on another phone, so they stay out of the settings backup.
+    private val store = JsonStore(File(application.filesDir, "home.json"), HomeLayout.serializer(), HomeLayout())
+    private val writeLock = Mutex()
+    private var cellWidthDp = 76f
+    private var cellHeightDp = 90f
+
+    private val mutableState = MutableStateFlow(HomeState())
+    val state: StateFlow<HomeState> = mutableState.asStateFlow()
+    val widgets = Widgets(application) { forget(it) }
+
+    /** The widget waiting for a consent or a configuration screen. Survives closing the app in the meantime. */
+    val pendingId: Int? get() = saved[PENDING_ID]
+
+    private val stored = viewModelScope.launch {
+        val layout = withContext(Dispatchers.IO) { store.read() }
+        mutableState.update { it.copy(isLoaded = true, layout = layout) }
+        // Left behind when adding was interrupted.
+        val known = layout.widgets.mapTo(HashSet()) { it.id }
+        for (id in widgets.ids) if (id !in known && id != pendingId) widgets.delete(id)
+    }
+
+    fun startAdding(page: Int): Int {
+        cancelAdding()
+        val id = widgets.allocate()
+        saved[PENDING_ID] = id
+        saved[PENDING_PAGE] = page
+        return id
+    }
+
+    fun finishAdding() {
+        val id = pendingId ?: return
+        val page = saved.get<Int>(PENDING_PAGE) ?: 0
+        viewModelScope.launch {
+            stored.join()
+            val info = widgets.info(id)
+            val layout = info?.let {
+                state.value.layout.withNewWidget(
+                    id, page, widgets.widthInCells(it, cellWidthDp), widgets.heightInCells(it, cellHeightDp),
+                )
+            }
+            if (layout == null) {
+                cancelAdding()
+                show(HomeMessage(if (info == null) R.string.widget_failed else R.string.no_room_for_widget))
+            } else {
+                clearPending()
+                setLayout(layout)
+            }
+        }
+    }
+
+    fun cancelAdding() {
+        pendingId?.let(widgets::delete)
+        clearPending()
+    }
+
+    fun showFailure() = show(HomeMessage(R.string.widget_failed))
+
+    private fun clearPending() {
+        saved.remove<Int>(PENDING_ID)
+        saved.remove<Int>(PENDING_PAGE)
+    }
+
+    override fun setCellSize(widthDp: Float, heightDp: Float) {
+        cellWidthDp = widthDp
+        cellHeightDp = heightDp
+    }
+
+    override fun findChoices() {
+        viewModelScope.launch {
+            val choices = widgets.choices(cellWidthDp, cellHeightDp)
+            mutableState.update { it.copy(choices = choices) }
+        }
+    }
+
+    override fun move(id: Int, area: GridArea) = setLayout(state.value.layout.withArea(id, area))
+
+    /** Android forgets the widget only after the message is gone, so that it can come back with its configuration. */
+    override fun remove(id: Int) {
+        val layout = state.value.layout
+        val widget = layout.widgets.find { it.id == id } ?: return
+        setLayout(layout.copy(widgets = layout.widgets - widget))
+        show(HomeMessage(R.string.widget_removed, widget))
+    }
+
+    override fun restore(widget: PlacedWidget) {
+        val layout = state.value.layout
+        if (layout.canPlace(widget.id, widget.page, widget.area)) {
+            setLayout(layout.copy(widgets = layout.widgets + widget))
+        } else {
+            widgets.delete(widget.id)
+            show(HomeMessage(R.string.no_room_for_widget))
+        }
+    }
+
+    override fun messageShown(message: HomeMessage) {
+        mutableState.update { if (it.message == message) it.copy(message = null) else it }
+        val id = message.removed?.id ?: return
+        if (state.value.layout.widgets.none { it.id == id }) widgets.delete(id)
+    }
+
+    /** The app of the widget is gone. */
+    private fun forget(id: Int) {
+        viewModelScope.launch {
+            stored.join()
+            val layout = state.value.layout
+            setLayout(layout.copy(widgets = layout.widgets.filter { it.id != id }))
+        }
+    }
+
+    private fun show(message: HomeMessage) {
+        // The previous message is replaced, so its widget can no longer be brought back.
+        state.value.message?.let(::messageShown)
+        mutableState.update { it.copy(message = message) }
+    }
+
+    private fun setLayout(layout: HomeLayout) {
+        if (layout == state.value.layout) return
+        mutableState.update { it.copy(layout = layout) }
+        viewModelScope.launch(Dispatchers.IO) {
+            writeLock.withLock { store.write(state.value.layout) }
+        }
+    }
+}

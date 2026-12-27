@@ -1,5 +1,6 @@
 package com.kgwlabs.ogar
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
@@ -20,6 +21,7 @@ import com.kgwlabs.ogar.drawer.ColorMode
 import com.kgwlabs.ogar.drawer.DrawerScreen
 import com.kgwlabs.ogar.drawer.DrawerViewModel
 import com.kgwlabs.ogar.drawer.backgroundOpacity
+import com.kgwlabs.ogar.home.HomeActivity
 
 class MainActivity : ComponentActivity() {
     private val drawer: DrawerViewModel by viewModels()
@@ -44,7 +46,12 @@ class MainActivity : ComponentActivity() {
                 val background = MaterialTheme.colorScheme.surface
                 val opacity = backgroundOpacity(state)
                 LaunchedEffect(background, opacity < 1f) { showWallpaper(opacity < 1f, background.toArgb()) }
-                DrawerScreen(state = state, icons = drawer.icons, actions = drawer)
+                DrawerScreen(
+                    state = state,
+                    icons = drawer.icons,
+                    actions = drawer,
+                    onOpenHome = { startActivity(Intent(this, HomeActivity::class.java)) },
+                )
             }
         }
     }

@@ -111,13 +111,13 @@ class DrawerScreenTest {
             isLoaded = true, apps = apps, arranged = arranged, suggestions = suggestions,
             card = DrawerCard.Organize(suggestions.sumOf { it.apps.size }, suggestions.size),
         )
-        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions) } }
+        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions, onOpenHome = {}) } }
     }
 
     private fun show(usage: Map<String, Double> = emptyMap()) {
         val layout = Layout(folders = listOf(Folder("gry", "Gry", listOf("gra", "szachy", "łamigłówki")), Folder("paczki", "Paczki", listOf("kurier", "paczkomat"))))
         state = DrawerState(true, apps, layout, arrange(apps, layout), usage)
-        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions) } }
+        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions, onOpenHome = {}) } }
     }
 
     @Test

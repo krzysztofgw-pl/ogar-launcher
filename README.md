@@ -21,6 +21,8 @@ In the settings you can change the grid, labels, folder order and the most used 
 
 You can also pick the icon shape, icons in system colors (Android 13 or newer) or an installed icon pack in the format used by Nova and most other launchers.
 
+Home screens are being tried out: three pages where widgets of other apps can be added, moved and resized. They open from the drawer menu. Ogar does not offer itself as the home app yet, so your current launcher keeps working.
+
 The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
 
 ## Trying it

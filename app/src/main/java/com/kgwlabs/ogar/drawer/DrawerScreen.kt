@@ -92,7 +92,7 @@ private sealed interface Overlay {
 }
 
 @Composable
-fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) {
+fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, onOpenHome: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var overlay by remember { mutableStateOf<Overlay?>(null) }
@@ -143,6 +143,7 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) 
                         onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
                         onOrganize = { overlay = Overlay.Organize },
                         onSettings = { overlay = Overlay.Settings },
+                        onHome = onOpenHome,
                     )
                 },
             ) { padding ->
@@ -378,6 +379,7 @@ private fun SearchBar(
     onNewFolder: () -> Unit,
     onOrganize: () -> Unit,
     onSettings: () -> Unit,
+    onHome: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = opacity)) {
         Row(
@@ -415,13 +417,13 @@ private fun SearchBar(
             IconButton(onClick = onNewFolder) {
                 Icon(painterResource(R.drawable.ic_new_folder), stringResource(R.string.new_folder))
             }
-            OptionsMenu(onOrganize, onSettings)
+            OptionsMenu(onOrganize, onSettings, onHome)
         }
     }
 }
 
 @Composable
-private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit) {
+private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit, onHome: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
@@ -440,6 +442,13 @@ private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit) {
                 onClick = {
                     isOpen = false
                     onSettings()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_trial)) },
+                onClick = {
+                    isOpen = false
+                    onHome()
                 },
             )
         }
