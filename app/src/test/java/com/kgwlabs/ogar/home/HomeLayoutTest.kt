@@ -83,4 +83,22 @@ class HomeLayoutTest {
         assertEquals("xbcdef" to "a", names(full.withIconMoved(HomeItem.OfIcon(icon), IconPlace.InDock(0))))
         assertEquals("ab" to "x", names(layout.withoutIcon(HomeItem.OfDock(2))))
     }
+
+    @Test
+    fun `restored icons keep the widgets and move out of their way`() {
+        val maps = Shortcut(appId = "maps")
+        val notes = Shortcut(appId = "notes")
+        val games = Shortcut(folderId = "games")
+        val saved = HomeLayout(
+            widgets = listOf(PlacedWidget(9, 1, GridArea(0, 0, 5, 8))),
+            icons = listOf(PlacedIcon(maps, 0, 0, 0), PlacedIcon(notes, 0, 4, 7), PlacedIcon(games, 7, 0, 0)),
+            dock = List(DOCK_SIZE + 1) { Shortcut(appId = "app $it") },
+        )
+        val widget = PlacedWidget(3, 0, GridArea(0, 0, 5, 1))
+        val restored = HomeLayout(widgets = listOf(widget), icons = listOf(PlacedIcon(games, 0, 4, 7))).withIconsFrom(saved)
+
+        assertEquals(listOf(widget), restored.widgets)
+        assertEquals(listOf(PlacedIcon(notes, 0, 4, 7), PlacedIcon(maps, 0, 0, 1)), restored.icons)
+        assertEquals(DOCK_SIZE, restored.dockIcons.size)
+    }
 }

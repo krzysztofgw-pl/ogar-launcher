@@ -48,6 +48,7 @@ import com.kgwlabs.ogar.claude.readFolderPlan
 import com.kgwlabs.ogar.notifications.NotificationDots
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -300,6 +301,22 @@ class DrawerScreenTest {
         val folder = rule.onNodeWithText("Gry").getBoundsInRoot()
         val before = rule.onNodeWithText("Galeria").getBoundsInRoot()
         assertEquals(true, folder.top > before.top || folder.left > before.left)
+    }
+
+    @Test
+    fun `the search bar can be at the top`() {
+        show()
+        val app = rule.onAllNodesWithText("Aparat").onFirst()
+        val search = rule.onNode(hasSetTextAction())
+        assertTrue(search.getBoundsInRoot().top > app.getBoundsInRoot().bottom)
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Ustawienia").performClick()
+        rule.onNodeWithText("Wyszukiwarka na górze").performScrollTo().performClick()
+        rule.onNodeWithText("Zamknij").performClick()
+        screenshot("search-on-top")
+        assertTrue(search.getBoundsInRoot().bottom <= app.getBoundsInRoot().top)
+        search.performTextInput("sza")
+        assertTrue(search.getBoundsInRoot().bottom <= rule.onNodeWithText("Szachy").getBoundsInRoot().top)
     }
 
     @Test

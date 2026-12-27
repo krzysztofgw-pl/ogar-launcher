@@ -87,11 +87,12 @@
     <string name="labels_one_line">One line</string>
     <string name="labels_two_lines">Two lines</string>
     <string name="app_list">App list</string>
+    <string name="search_on_top">Search at the top</string>
     <string name="folders_first">Folders before apps</string>
     <string name="folder_preview_nine">Nine icons in a folder preview</string>
     <string name="most_used_count">Most used apps shown: %1$d</string>
     <string name="backup">Backup</string>
-    <string name="backup_help">The file holds folders, rules, places of apps and settings. It lists your apps, so keep it private.</string>
+    <string name="backup_help">The file holds folders, rules, places of apps, icons on the home screens and settings. Widgets are left out, because Android ties them to this phone. The file lists your apps, so keep it private.</string>
     <string name="backup_save">Save to file</string>
     <string name="backup_restore">Restore from file</string>
     <string name="backup_saved">Backup saved</string>

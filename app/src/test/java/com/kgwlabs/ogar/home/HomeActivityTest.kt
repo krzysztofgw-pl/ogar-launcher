@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
@@ -18,8 +19,8 @@ import android.widget.FrameLayout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kgwlabs.ogar.OgarApp
+import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.drawer.HomeSettings
 import com.kgwlabs.ogar.drawer.Settings
 import com.kgwlabs.ogar.drawer.SwipeDown
@@ -42,8 +44,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
 import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -127,6 +129,33 @@ class HomeActivityTest {
         compose.runOnUiThread { drawer.setSettings(Settings(home = HomeSettings(SwipeDown.SEARCH))) }
         compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.6f) }
         compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused()
+    }
+
+    @Test
+    fun `icons on the home screens come back from a backup and undo removes them`() {
+        val app = compose.activity.application as OgarApp
+        fun waitFor(condition: () -> Boolean) = compose.waitUntil(5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
+        waitFor { app.drawer.state.value.isLoaded && app.home.state.value.isLoaded }
+        val file = File(app.cacheDir, "backup.json")
+        val icon = Shortcut(appId = "0:test/Main")
+        compose.runOnUiThread {
+            app.home.addIcon(icon, page = 1)
+            app.drawer.exportBackup(Uri.fromFile(file))
+        }
+        waitFor { app.drawer.state.value.message?.text == R.string.backup_saved }
+
+        val placed = app.home.state.value.layout.icons.single { it.shortcut == icon }
+        compose.runOnUiThread {
+            app.home.removeIcon(HomeItem.OfIcon(placed))
+            app.drawer.importBackup(Uri.fromFile(file))
+        }
+        waitFor { placed in app.home.state.value.layout.icons }
+
+        compose.runOnUiThread { app.drawer.undo(app.drawer.state.value.message!!.undo!!) }
+        waitFor { placed !in app.home.state.value.layout.icons }
     }
 
     @Test

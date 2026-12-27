@@ -2,6 +2,7 @@ package com.kgwlabs.ogar.drawer
 
 import android.content.Context
 import android.net.Uri
+import com.kgwlabs.ogar.home.HomeLayout
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -11,19 +12,21 @@ import kotlinx.serialization.SerializationException
 
 private const val MAX_BACKUP_BYTES = 5_000_000
 
-/** Folders, rules, places of apps and settings. Launch counts stay out, as they describe the user's habits. */
+/** Folders, rules, places of apps, icons on the home screens and settings. Launch counts stay out, as they describe the user's habits. */
 @Serializable
 data class Backup(
     /** Has no default, so that a random JSON file is not taken for an empty backup. */
     val ogarBackup: Int,
     val layout: Layout,
     val settings: Settings,
+    /** Without widgets, whose numbers mean nothing on another phone. Older backups do not have it. */
+    val home: HomeLayout? = null,
 )
 
 private const val BACKUP_VERSION = 1
 
-fun encodeBackup(layout: Layout, settings: Settings): String =
-    storageJson.encodeToString(Backup.serializer(), Backup(BACKUP_VERSION, layout, settings))
+fun encodeBackup(layout: Layout, settings: Settings, home: HomeLayout? = null): String =
+    storageJson.encodeToString(Backup.serializer(), Backup(BACKUP_VERSION, layout, settings, home))
 
 /** Null when the text is not a backup this version can read. */
 fun decodeBackup(text: String): Backup? = try {

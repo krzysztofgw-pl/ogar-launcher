@@ -1,6 +1,9 @@
 package com.kgwlabs.ogar.drawer
 
 import android.graphics.Color
+import com.kgwlabs.ogar.home.HomeLayout
+import com.kgwlabs.ogar.home.PlacedIcon
+import com.kgwlabs.ogar.home.Shortcut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,6 +30,8 @@ class SettingsTest {
     fun `backup comes back unchanged`() {
         val settings = Settings(grid = GridSettings(columns = 4), look = LookSettings(ColorMode.DARK, 40))
         assertEquals(Backup(1, layout, settings), decodeBackup(encodeBackup(layout, settings)))
+        val home = HomeLayout(icons = listOf(PlacedIcon(Shortcut(folderId = "f"), 1, 2, 3)), dock = listOf(Shortcut("0:a/B")))
+        assertEquals(home, decodeBackup(encodeBackup(layout, settings, home))!!.home)
     }
 
     @Test

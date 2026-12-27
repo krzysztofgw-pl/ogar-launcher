@@ -136,6 +136,25 @@ data class HomeLayout(
         is HomeItem.OfDock -> copy(dock = dockIcons.filterIndexed { index, _ -> index != item.index })
     }
 
+    /**
+     * Replaces the icons and the dock with those from [saved] and keeps the widgets of this phone. An icon
+     * whose place is taken by a widget goes to a free one, and is left out only when all pages are full.
+     */
+    fun withIconsFrom(saved: HomeLayout): HomeLayout {
+        val known = saved.icons.filter { it.page in 0 until HOME_PAGES }
+        var result = copy(icons = emptyList(), dock = saved.dock?.take(DOCK_SIZE) ?: dock)
+        val moved = mutableListOf<PlacedIcon>()
+        for (icon in known) {
+            if (result.canPlace(NO_WIDGET, icon.page, icon.area)) {
+                result = result.copy(icons = result.icons + icon)
+            } else {
+                moved += icon
+            }
+        }
+        for (icon in moved) result = result.withNewIcon(icon.shortcut, icon.page) ?: break
+        return result
+    }
+
     /** Puts an icon in the first free cell, starting from [page]. Null when all pages are full. */
     fun withNewIcon(shortcut: Shortcut, page: Int): HomeLayout? {
         for (candidate in pagesFrom(page)) {
