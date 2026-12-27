@@ -54,6 +54,11 @@ data class LookSettings(
     val isBackgroundAutomatic: Boolean = false,
 )
 
+enum class SwipeDown { NOTIFICATIONS, SEARCH, NOTHING }
+
+@Serializable
+data class HomeSettings(val swipeDown: SwipeDown = SwipeDown.NOTIFICATIONS)
+
 @Serializable
 data class Settings(
     val icons: IconStyle = IconStyle(),
@@ -61,6 +66,7 @@ data class Settings(
     val folders: FolderSettings = FolderSettings(),
     val mostUsed: MostUsedSettings = MostUsedSettings(),
     val look: LookSettings = LookSettings(),
+    val home: HomeSettings = HomeSettings(),
 ) {
     /** A backup can be edited by hand, so numbers are brought back to what the screen can show. */
     fun sanitized() = copy(

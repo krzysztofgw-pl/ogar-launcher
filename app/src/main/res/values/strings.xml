@@ -210,4 +210,18 @@
     <string name="no_room_for_icon">There is no room left on the home screens</string>
     <string name="remove_icon">Remove %1$s from the home screen</string>
     <string name="missing_app">missing app</string>
+    <string name="hide_app">Hide</string>
+    <string name="show_app">Show</string>
+    <string name="app_hidden">%1$s is hidden</string>
+    <string name="hidden_apps">Hidden apps</string>
+    <string name="hidden_apps_help">To hide an app, hold a finger on it in the list and choose Hide. It also disappears from folders and from the search.</string>
+    <string name="swipe_down">Swiping down on the home screen</string>
+    <string name="swipe_down_notifications">Notifications</string>
+    <string name="swipe_down_search">Search</string>
+    <string name="swipe_down_nothing">Nothing</string>
+    <string name="dots">Notification dots</string>
+    <string name="dots_on">Apps with a waiting notification have a dot. Ogar only checks which app it comes from and does not read the text.</string>
+    <string name="dots_off">Ogar can put a dot on apps with a waiting notification. Android calls this access to notifications. If the switch is blocked, open the app info of Ogar, tap the three dots and allow restricted settings.</string>
+    <string name="dots_change">Open access to notifications</string>
+    <string name="has_notification">has a notification</string>
 </resources>

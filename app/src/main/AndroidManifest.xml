@@ -7,6 +7,9 @@
     <!-- Used only to ask Claude, after the user enters an API key and agrees to what is sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Swiping down on the home screen opens the notifications. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <!-- Android asks for this in every widget host, but the user still agrees to adding widgets. -->
     <uses-permission
         android:name="android.permission.BIND_APPWIDGET"
@@ -67,6 +70,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Dots on icons. Works only after the user allows it in the system settings. -->
+        <service
+            android:name=".notifications.NotificationDotsService"
+            android:exported="true"
+            android:label="@string/dots"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

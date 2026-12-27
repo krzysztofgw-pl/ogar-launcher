@@ -48,6 +48,8 @@ data class Layout(
     val version: Int = 1,
     val folders: List<Folder> = emptyList(),
     val pins: Map<String, Pin> = emptyMap(),
+    /** Apps that show up nowhere in the drawer, not even in the search. */
+    val hidden: Set<String> = emptySet(),
 ) {
     fun withFolder(folder: Folder): Layout =
         if (folders.any { it.id == folder.id }) {

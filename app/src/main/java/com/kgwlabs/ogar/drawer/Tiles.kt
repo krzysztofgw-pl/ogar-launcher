@@ -1,6 +1,8 @@
 package com.kgwlabs.ogar.drawer
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,12 +31,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kgwlabs.ogar.R
+
+/** Apps with a waiting notification, as [AppEntry.packageKey]. */
+val LocalDots = compositionLocalOf<Set<String>> { emptySet() }
 
 /** Keeps labels readable on the wallpaper. */
 val LocalLabelShadow = compositionLocalOf<Shadow?> { null }
@@ -61,6 +68,7 @@ fun AppTile(
         onClick = onClick,
         onLongClick = onLongClick,
         longClickLabel = stringResource(R.string.app_options),
+        hasDot = app.packageKey in LocalDots.current,
         modifier = modifier.semantics { contentDescription = description },
     ) {
         AppIcon(app, icons, iconEpoch, LocalTileStyle.current.grid.iconDp.dp)
@@ -81,6 +89,7 @@ fun FolderTile(
         onClick = onClick,
         onLongClick = onLongClick,
         longClickLabel = stringResource(R.string.edit_folder),
+        hasDot = contents.apps.any { it.packageKey in LocalDots.current },
         modifier = modifier,
     ) {
         val size = LocalTileStyle.current.grid.iconDp.dp
@@ -114,11 +123,14 @@ private fun Tile(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     longClickLabel: String,
+    hasDot: Boolean,
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
+    val dotDescription = stringResource(R.string.has_notification)
     Column(
         modifier = modifier
+            .semantics { if (hasDot) stateDescription = dotDescription }
             .clip(RoundedCornerShape(16.dp))
             .combinedClickable(onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onClick)
             .fillMaxWidth()
@@ -126,7 +138,18 @@ private fun Tile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        icon()
+        Box {
+            icon()
+            if (hasDot) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(14.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                )
+            }
+        }
         TileLabel(label)
     }
 }

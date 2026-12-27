@@ -99,6 +99,11 @@ fun AppOptionsSheet(
                             Text(stringResource(R.string.uninstall))
                         }
                     }
+                    if (state.hiddenApps.none { it.id == app.id }) {
+                        TextButton(onClick = { closeAfter { actions.setHidden(app, true) } }) {
+                            Text(stringResource(R.string.hide_app))
+                        }
+                    }
                 }
                 TextButton(onClick = { closeAfter(onAddToHome) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Text(stringResource(R.string.add_to_home))

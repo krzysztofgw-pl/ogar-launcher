@@ -57,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -115,6 +117,7 @@ fun DrawerScreen(
     isVisible: Boolean = true,
     overlayState: MutableState<Overlay?> = remember { mutableStateOf(null) },
     gridModifier: Modifier = Modifier,
+    searchFocus: FocusRequester = remember { FocusRequester() },
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -174,6 +177,7 @@ fun DrawerScreen(
                     SearchBar(
                         opacity = opacity,
                         query = query,
+                        focus = searchFocus,
                         onQueryChange = { query = it },
                         onSearch = {
                             search(state.apps, query, state.usage).firstOrNull()?.let(actions::launch)
@@ -270,7 +274,7 @@ fun DrawerScreen(
 
             when (val current = overlay) {
                 is Overlay.AppOptions -> {
-                    val app = state.apps.find { it.id == current.appId }
+                    val app = (state.apps + state.hiddenApps).find { it.id == current.appId }
                     if (app == null) {
                         overlay = null
                     } else {
@@ -422,6 +426,7 @@ fun searchInStore(context: Context, query: String) {
 private fun SearchBar(
     opacity: Float,
     query: String,
+    focus: FocusRequester,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onNewFolder: () -> Unit,
@@ -441,7 +446,7 @@ private fun SearchBar(
             TextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().focusRequester(focus),
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (query.isEmpty()) {

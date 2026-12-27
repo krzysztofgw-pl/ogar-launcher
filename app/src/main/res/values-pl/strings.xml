@@ -210,4 +210,18 @@
     <string name="no_room_for_icon">Na ekranach głównych nie ma już miejsca</string>
     <string name="remove_icon">Usuń %1$s z ekranu głównego</string>
     <string name="missing_app">brakująca aplikacja</string>
+    <string name="hide_app">Ukryj</string>
+    <string name="show_app">Pokaż</string>
+    <string name="app_hidden">Ukryto: %1$s</string>
+    <string name="hidden_apps">Ukryte aplikacje</string>
+    <string name="hidden_apps_help">Żeby ukryć aplikację, przytrzymaj ją na liście i wybierz „Ukryj”. Zniknie też z folderów i z wyszukiwania.</string>
+    <string name="swipe_down">Przesunięcie palcem w dół na ekranie głównym</string>
+    <string name="swipe_down_notifications">Powiadomienia</string>
+    <string name="swipe_down_search">Szukanie</string>
+    <string name="swipe_down_nothing">Nic</string>
+    <string name="dots">Plakietki powiadomień</string>
+    <string name="dots_on">Aplikacje z czekającym powiadomieniem mają kropkę. Ogar sprawdza tylko, z której są aplikacji, i nie czyta ich treści.</string>
+    <string name="dots_off">Ogar może oznaczać kropką aplikacje z czekającym powiadomieniem. Android nazywa to dostępem do powiadomień. Jeśli przełącznik jest zablokowany, otwórz informacje o aplikacji Ogar, dotknij trzech kropek i zezwól na ustawienia z ograniczeniami.</string>
+    <string name="dots_change">Otwórz dostęp do powiadomień</string>
+    <string name="has_notification">ma powiadomienie</string>
 </resources>

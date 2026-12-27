@@ -54,6 +54,14 @@ fun drawerItems(arranged: ArrangedApps, areFoldersFirst: Boolean, order: Compara
     )
 }
 
+/** Hidden apps and the remaining ones, both in the order of labels. */
+fun splitHidden(
+    installed: List<AppEntry>,
+    hidden: Set<String>,
+    order: Comparator<String> = labelOrder(),
+): Pair<List<AppEntry>, List<AppEntry>> =
+    installed.sortedWith(compareBy(order) { it.label }).partition { it.id in hidden }
+
 /** Order of decisions: manual setting, folder rule, accepted suggestion, no folder. */
 fun arrange(apps: List<AppEntry>, layout: Layout, order: Comparator<String> = labelOrder()): ArrangedApps {
     val folders = layout.folders.sortedWith(compareBy(order) { it.name })

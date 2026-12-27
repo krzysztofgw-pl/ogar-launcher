@@ -40,6 +40,7 @@ sealed interface DrawerCard {
 
 data class DrawerState(
     val isLoaded: Boolean = false,
+    /** Without the hidden ones. */
     val apps: List<AppEntry> = emptyList(),
     val layout: Layout = Layout(),
     val arranged: ArrangedApps = ArrangedApps(),
@@ -53,6 +54,7 @@ data class DrawerState(
     val claude: ClaudeState = ClaudeState(),
     /** Grows when icons must be loaded again. */
     val iconEpoch: Int = 0,
+    val hiddenApps: List<AppEntry> = emptyList(),
 )
 
 interface DrawerActions {
@@ -63,6 +65,7 @@ interface DrawerActions {
     fun uninstall(app: AppEntry)
     fun moveTo(app: AppEntry, folderId: String?)
     fun useRules(app: AppEntry)
+    fun setHidden(app: AppEntry, isHidden: Boolean)
     fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?)
     fun deleteFolder(folder: Folder)
     fun setFolderApps(folder: Folder, selected: Set<String>)
@@ -137,7 +140,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
             }
             val scores = usage.scores(System.currentTimeMillis())
             mutableState.update {
-                it.copy(isLoaded = true, apps = apps, usage = scores, wallpaperColors = wallpaperColors).arranged()
+                it.copy(isLoaded = true, apps = apps, hiddenApps = emptyList(), usage = scores, wallpaperColors = wallpaperColors).arranged()
             }
         }
     }
@@ -168,6 +171,14 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
 
     override fun useRules(app: AppEntry) = change { layout ->
         layout.withoutPin(app, state.value.apps) to DrawerMessage(R.string.moved_automatic, listOf(app.label), Undo(layout))
+    }
+
+    override fun setHidden(app: AppEntry, isHidden: Boolean) = change { layout ->
+        if (isHidden) {
+            layout.copy(hidden = layout.hidden + app.id) to DrawerMessage(R.string.app_hidden, listOf(app.label), Undo(layout))
+        } else {
+            layout.copy(hidden = layout.hidden - app.id) to null
+        }
     }
 
     override fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?) =
@@ -295,6 +306,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
 
     /** Recomputes everything that follows from the installed apps, the layout and the history. */
     private fun DrawerState.arranged(): DrawerState {
+        val (hiddenApps, apps) = splitHidden(apps + hiddenApps, layout.hidden)
         val arranged = arrange(apps, layout)
         val suggestions = suggestFolders(arranged)
         val newApp = suggestForNewApp(suggestions, layout, history)
@@ -304,7 +316,7 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
                 DrawerCard.Organize(suggestions.sumOf { it.apps.size }, suggestions.size)
             else -> null
         }
-        return copy(arranged = arranged, suggestions = suggestions, card = card)
+        return copy(apps = apps, hiddenApps = hiddenApps, arranged = arranged, suggestions = suggestions, card = card)
     }
 
     private fun setHistory(value: SuggestionHistory) {

@@ -1,12 +1,15 @@
 package com.kgwlabs.ogar.home
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -20,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -31,8 +37,11 @@ import com.kgwlabs.ogar.drawer.DrawerActions
 import com.kgwlabs.ogar.drawer.DrawerScreen
 import com.kgwlabs.ogar.drawer.DrawerViewModel
 import com.kgwlabs.ogar.drawer.Overlay
+import com.kgwlabs.ogar.drawer.SwipeDown
 import com.kgwlabs.ogar.drawer.isDark
 import com.kgwlabs.ogar.drawer.mostUsed
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private const val FIRST_DOCK_SIZE = 5
 private const val ADD_REQUEST = 1
@@ -76,6 +85,7 @@ class HomeActivity : ComponentActivity() {
 
             OgarTheme(isDark) {
                 val overlay = remember { mutableStateOf<Overlay?>(null) }
+                val searchFocus = remember { FocusRequester() }
                 val scope = rememberCoroutineScope()
                 var isPlain by remember { mutableStateOf(true) }
                 LaunchedEffect(state.isLoaded, drawerState.isLoaded) {
@@ -88,7 +98,20 @@ class HomeActivity : ComponentActivity() {
                 HomeShell(
                     slide = slide,
                     homePress = homePress,
-                    canSwipeUp = { isPlain && !home.widgets.isTouchInList },
+                    canSwipe = { isPlain && !home.widgets.isTouchInList },
+                    onSwipeDown = when (drawerState.settings.home.swipeDown) {
+                        SwipeDown.NOTIFICATIONS -> ({ showNotifications(this) })
+                        SwipeDown.SEARCH -> ({
+                            slide.animateTo(scope, true)
+                            scope.launch {
+                                // The field can take the focus once the drawer is on the screen.
+                                snapshotFlow { slide.value }.first { it > 0f }
+                                withFrameNanos { }
+                                searchFocus.requestFocus()
+                            }
+                        })
+                        SwipeDown.NOTHING -> null
+                    },
                     home = { onOpenDrawer ->
                         HomeScreen(
                             state = state,
@@ -121,6 +144,7 @@ class HomeActivity : ComponentActivity() {
                             isVisible = isVisible,
                             overlayState = overlay,
                             gridModifier = pullDown,
+                            searchFocus = searchFocus,
                         )
                     },
                 )
@@ -195,3 +219,14 @@ class HomeActivity : ComponentActivity() {
 /** The first color is the most common one. */
 private fun List<Int>.isDarkWallpaper(default: Boolean) =
     firstOrNull()?.let { ColorUtils.calculateLuminance(it) < 0.5 } ?: default
+
+/** Android has no public way to do it, but all launchers use this one and it has its own permission. */
+@SuppressLint("WrongConstant")
+private fun showNotifications(context: Context) {
+    try {
+        val statusBar = context.getSystemService("statusbar") ?: return
+        statusBar.javaClass.getMethod("expandNotificationsPanel").invoke(statusBar)
+    } catch (e: ReflectiveOperationException) {
+        Log.w("Ogar", "Cannot open the notifications", e)
+    }
+}
