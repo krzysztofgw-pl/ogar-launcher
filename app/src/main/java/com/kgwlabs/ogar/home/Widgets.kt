@@ -20,10 +20,14 @@ import android.os.UserManager
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.children
+import androidx.core.view.isVisible
 import java.text.Collator
 import kotlin.math.hypot
 import kotlin.math.min
@@ -54,15 +58,22 @@ class Widgets(private val context: Context, onRemoved: (Int) -> Unit) {
 
     private val host = object : AppWidgetHost(context, HOST_ID) {
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
-            WidgetView(context) { onLongPress() }
+            WidgetView(context, onTouch = { isTouchInList = it }) { onLongPress() }
 
         // The app with the widget was uninstalled.
         override fun onAppWidgetRemoved(appWidgetId: Int) = onRemoved(appWidgetId)
     }
 
+    private var listeners = 0
+
+    /** The finger is on a part of a widget that scrolls up and down by itself. */
+    var isTouchInList = false
+        private set
+
     val ids: Set<Int> get() = host.appWidgetIds.toSet()
 
     fun startListening() {
+        if (listeners++ > 0) return
         try {
             host.startListening()
         } catch (e: RuntimeException) {
@@ -72,7 +83,9 @@ class Widgets(private val context: Context, onRemoved: (Int) -> Unit) {
         }
     }
 
-    fun stopListening() = host.stopListening()
+    fun stopListening() {
+        if (--listeners == 0) host.stopListening()
+    }
 
     fun allocate(): Int = host.allocateAppWidgetId()
 
@@ -177,7 +190,11 @@ class Widgets(private val context: Context, onRemoved: (Int) -> Unit) {
 
 /** Notices a held finger even over buttons and lists inside the widget. */
 @SuppressLint("ViewConstructor")
-class WidgetView(context: Context, private val onHold: () -> Unit) : AppWidgetHostView(context) {
+class WidgetView(
+    context: Context,
+    private val onTouch: (isInList: Boolean) -> Unit = {},
+    private val onHold: () -> Unit,
+) : AppWidgetHostView(context) {
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
@@ -196,6 +213,7 @@ class WidgetView(context: Context, private val onHold: () -> Unit) : AppWidgetHo
                 isHeld = false
                 downX = event.x
                 downY = event.y
+                onTouch(hasListAt(this, event.x, event.y))
                 removeCallbacks(hold)
                 postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
             }
@@ -205,6 +223,17 @@ class WidgetView(context: Context, private val onHold: () -> Unit) : AppWidgetHo
         if (!isHeld) super.dispatchTouchEvent(event)
         // Without this the rest of the touch would not come when nothing inside reacts to it.
         return true
+    }
+
+    private fun hasListAt(view: View, x: Float, y: Float): Boolean {
+        if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return true
+        if (view !is ViewGroup) return false
+        return view.children.any { child ->
+            val childX = x + view.scrollX - child.left
+            val childY = y + view.scrollY - child.top
+            child.isVisible && childX >= 0 && childY >= 0 && childX < child.width && childY < child.height &&
+                hasListAt(child, childX, childY)
+        }
     }
 
     /** The widget must not open anything when the finger that was held goes up. */

@@ -34,6 +34,7 @@
     </queries>
 
     <application
+        android:name=".OgarApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -50,11 +51,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Not a home app yet, so that the current launcher stays the default. -->
+        <!-- The empty affinity keeps the home screen apart from the drawer opened as an ordinary app. -->
         <activity
             android:name=".home.HomeActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Ogar.Wallpaper" />
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="nosensor"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Ogar.Wallpaper"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

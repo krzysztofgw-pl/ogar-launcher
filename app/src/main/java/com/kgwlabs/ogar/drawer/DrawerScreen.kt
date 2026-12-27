@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.claude.ClaudeSettingsScreen
 
+@Composable
+fun isDark(settings: Settings): Boolean = when (settings.look.colorMode) {
+    ColorMode.SYSTEM -> isSystemInDarkTheme()
+    ColorMode.LIGHT -> false
+    ColorMode.DARK -> true
+}
+
 /** How much of the drawer background covers the wallpaper, from 0 to 1. */
 @Composable
 fun backgroundOpacity(state: DrawerState): Float {
@@ -95,7 +103,15 @@ private sealed interface Overlay {
 }
 
 @Composable
-fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, onOpenHome: () -> Unit) {
+fun DrawerScreen(
+    state: DrawerState,
+    icons: IconSource,
+    actions: DrawerActions,
+    /** Null when the drawer is already a part of the home screens. */
+    onOpenHome: (() -> Unit)?,
+    isVisible: Boolean = true,
+    gridModifier: Modifier = Modifier,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var overlay by remember { mutableStateOf<Overlay?>(null) }
@@ -108,6 +124,15 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
         query = ""
         openFolderId = null
         focusManager.clearFocus()
+        gridState.requestScrollToItem(0)
+    }
+
+    // Closed with the Home button, it also forgets what was open on top of it.
+    LaunchedEffect(isVisible) {
+        if (isVisible) return@LaunchedEffect
+        query = ""
+        openFolderId = null
+        overlay = null
         gridState.requestScrollToItem(0)
     }
 
@@ -167,7 +192,7 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
                         columns = GridCells.Fixed(state.settings.grid.columns),
                         state = gridState,
                         contentPadding = gridPadding(padding),
-                        modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+                        modifier = gridModifier.padding(bottom = padding.calculateBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         state.card?.let { card ->
@@ -397,7 +422,7 @@ private fun SearchBar(
     onNewFolder: () -> Unit,
     onOrganize: () -> Unit,
     onSettings: () -> Unit,
-    onHome: () -> Unit,
+    onHome: (() -> Unit)?,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = opacity)) {
         Row(
@@ -441,7 +466,7 @@ private fun SearchBar(
 }
 
 @Composable
-private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit, onHome: () -> Unit) {
+private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit, onHome: (() -> Unit)?) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
@@ -462,13 +487,15 @@ private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit, onHome: 
                     onSettings()
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.home_trial)) },
-                onClick = {
-                    isOpen = false
-                    onHome()
-                },
-            )
+            if (onHome != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.home_screens)) },
+                    onClick = {
+                        isOpen = false
+                        onHome()
+                    },
+                )
+            }
         }
     }
 }

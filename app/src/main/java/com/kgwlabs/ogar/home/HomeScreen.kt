@@ -75,6 +75,7 @@ private val WidgetGap = 4.dp
 fun HomeScreen(
     state: HomeState,
     actions: HomeActions,
+    homePress: HomePress? = null,
     onAdd: (WidgetChoice, page: Int) -> Unit,
     onOpenDrawer: () -> Unit,
     canReconfigure: (id: Int) -> Boolean,
@@ -89,6 +90,12 @@ fun HomeScreen(
 
     BackHandler(enabled = isEditing) { isEditing = false }
     MessageEffect(state.message, snackbar, actions)
+    LaunchedEffect(homePress) {
+        if (homePress == null) return@LaunchedEffect
+        isEditing = false
+        isPicking = false
+        if (homePress.wasVisible) pager.animateScrollToPage(0)
+    }
 
     Scaffold(
         containerColor = Color.Transparent,

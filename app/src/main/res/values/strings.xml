@@ -98,8 +98,8 @@
     <string name="backup_save_failed">Could not save the backup. Pick another place.</string>
     <string name="backup_unreadable">This file is not an Ogar backup, or it is damaged. Nothing was changed.</string>
     <string name="backup_restored">Folders and settings restored</string>
-    <string name="home_trial">Home screens (trial)</string>
-    <string name="home_empty">Add a widget to try it here. Your current launcher stays as it is.</string>
+    <string name="home_screens">Home screens</string>
+    <string name="home_empty">Swipe up to see your apps. Hold a finger here to arrange widgets.</string>
     <string name="add_widget">Add widget</string>
     <string name="edit_widgets">Arrange</string>
     <string name="done">Done</string>
@@ -200,4 +200,8 @@
     <string name="claude_problem_timeout">Claude did not answer in time. The request may still be charged, so its highest cost was counted.</string>
     <string name="claude_problem_answer">Claude did not give a usable plan. Try again.</string>
     <string name="claude_problem_other">It did not work. Try again later.</string>
+    <string name="home_app">Home app</string>
+    <string name="home_app_on">Ogar is the home app of this phone.</string>
+    <string name="home_app_off">Another app opens with the Home button. You can choose Ogar, and go back the same way.</string>
+    <string name="home_app_choose">Choose the home app</string>
 </resources>

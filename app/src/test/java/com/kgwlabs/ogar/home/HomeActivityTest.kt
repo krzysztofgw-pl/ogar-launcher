@@ -5,20 +5,32 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.widget.Button
 import android.widget.FrameLayout
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -62,6 +74,57 @@ class HomeActivityTest {
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(widgetOnPhone).around(compose)
+
+    @Test
+    fun `the system offers Ogar as a home app`() {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addCategory(Intent.CATEGORY_DEFAULT)
+            .setPackage(compose.activity.packageName)
+        val found = compose.activity.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        assertEquals(listOf(HomeActivity::class.java.name), found.map { it.activityInfo.name })
+        assertTrue(found.single().activityInfo.exported)
+    }
+
+    @Test
+    fun `the drawer slides up and the Home button or going back closes it`() {
+        val drawer = compose.onNodeWithContentDescription("New folder")
+        val home = compose.onNodeWithText("Add widget")
+        drawer.assertIsNotDisplayed()
+
+        compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.2f) }
+        drawer.assertIsDisplayed()
+        home.assertIsNotDisplayed()
+        pressHome()
+        drawer.assertIsNotDisplayed()
+        home.assertIsDisplayed()
+
+        compose.onNodeWithText("Apps").performClick()
+        drawer.assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        drawer.assertIsNotDisplayed()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `the Home button ends arranging and shows the first page`() {
+        pressHome()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.onNodeWithContentDescription("Page 2 of 3").assertIsDisplayed()
+        compose.onNodeWithText("Arrange").performClick()
+        pressHome()
+        compose.onNodeWithText("Arrange").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Page 1 of 3").assertIsDisplayed()
+    }
+
+    private fun pressHome() {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        compose.runOnUiThread {
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(compose.activity, intent)
+        }
+        compose.waitForIdle()
+    }
 
     @Test
     fun `chosen widget is saved after the user agrees`() {

@@ -98,8 +98,8 @@
     <string name="backup_save_failed">Nie udało się zapisać kopii. Wybierz inne miejsce.</string>
     <string name="backup_unreadable">To nie jest kopia ustawień Ogara albo plik jest uszkodzony. Nic się nie zmieniło.</string>
     <string name="backup_restored">Przywrócono foldery i ustawienia</string>
-    <string name="home_trial">Ekrany główne (próba)</string>
-    <string name="home_empty">Dodaj widget, żeby go tu wypróbować. Twój obecny launcher zostaje bez zmian.</string>
+    <string name="home_screens">Ekrany główne</string>
+    <string name="home_empty">Przesuń palcem w górę, żeby zobaczyć aplikacje. Przytrzymaj palec, żeby układać widgety.</string>
     <string name="add_widget">Dodaj widget</string>
     <string name="edit_widgets">Ułóż</string>
     <string name="done">Gotowe</string>
@@ -200,4 +200,8 @@
     <string name="claude_problem_timeout">Claude nie odpowiedział na czas. Zapytanie może zostać policzone, więc doliczono jego najwyższy koszt.</string>
     <string name="claude_problem_answer">Claude nie podał planu, którego da się użyć. Spróbuj ponownie.</string>
     <string name="claude_problem_other">Nie udało się. Spróbuj ponownie później.</string>
+    <string name="home_app">Ekran główny telefonu</string>
+    <string name="home_app_on">Ogar jest ekranem głównym tego telefonu.</string>
+    <string name="home_app_off">Po naciśnięciu przycisku ekranu głównego otwiera się inna aplikacja. Możesz wybrać Ogara i w tym samym miejscu wrócić do poprzedniej.</string>
+    <string name="home_app_choose">Wybierz ekran główny</string>
 </resources>
