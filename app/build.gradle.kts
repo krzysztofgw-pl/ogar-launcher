@@ -45,7 +45,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // The version handed over for testing on phones: small and as smooth as a release,
         // but with the ID and key of the test version, so it installs as its update.
@@ -67,6 +67,11 @@ android {
         generateLocaleConfig = true
         // Without this, library texts would show up in languages the app itself does not have.
         localeFilters += listOf("en", "pl")
+    }
+
+    packaging {
+        // Meant for native desktop programs, over 100 kB in the app.
+        resources.excludes += "META-INF/native-image/**"
     }
 
     testOptions {
@@ -94,6 +99,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.anthropic.java)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

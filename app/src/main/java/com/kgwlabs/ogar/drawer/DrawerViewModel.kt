@@ -6,6 +6,11 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.claude.ClaudeActions
+import com.kgwlabs.ogar.claude.ClaudeAssistant
+import com.kgwlabs.ogar.claude.ClaudeRecord
+import com.kgwlabs.ogar.claude.ClaudeState
+import com.kgwlabs.ogar.claude.KeyVault
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -45,11 +50,14 @@ data class DrawerState(
     val iconPacks: List<IconPackInfo> = emptyList(),
     val wallpaperColors: List<Int> = emptyList(),
     val message: DrawerMessage? = null,
+    val claude: ClaudeState = ClaudeState(),
     /** Grows when icons must be loaded again. */
     val iconEpoch: Int = 0,
 )
 
 interface DrawerActions {
+    val claude: ClaudeActions
+
     fun launch(app: AppEntry)
     fun showInfo(app: AppEntry)
     fun uninstall(app: AppEntry)
@@ -83,6 +91,14 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     private var usage = Usage()
     private var settingsSave: Job? = null
 
+    private val assistant = ClaudeAssistant(
+        scope = viewModelScope,
+        // Outside of every backup, as the key works only on this phone.
+        vault = KeyVault(File(application.noBackupFilesDir, "claude-key")),
+        store = JsonStore(File(application.noBackupFilesDir, "claude.json"), ClaudeRecord.serializer(), ClaudeRecord()),
+    )
+    override val claude: ClaudeActions get() = assistant
+
     private val mutableState = MutableStateFlow(DrawerState())
     val state: StateFlow<DrawerState> = mutableState.asStateFlow()
     val icons: IconSource get() = installedApps
@@ -97,6 +113,9 @@ class DrawerViewModel(application: Application) : AndroidViewModel(application),
     }
 
     init {
+        viewModelScope.launch {
+            assistant.state.collect { claude -> mutableState.update { it.copy(claude = claude) } }
+        }
         viewModelScope.launch {
             installedApps.changes().collect { packageName ->
                 installedApps.forgetIcons(packageName)

@@ -2,8 +2,16 @@ package com.kgwlabs.ogar.drawer
 
 import kotlinx.serialization.Serializable
 
-/** Apps that fit together. With [folderId] they join an existing folder, otherwise a new one is created. */
-data class FolderSuggestion(val topic: AppTopic, val folderId: String?, val apps: List<AppEntry>)
+/**
+ * Apps that fit together. With [folderId] they join an existing folder, otherwise a new one is created.
+ * Its name comes from the [topic] or, when Claude made the suggestion, from [name].
+ */
+data class FolderSuggestion(
+    val topic: AppTopic?,
+    val folderId: String?,
+    val apps: List<AppEntry>,
+    val name: String? = null,
+)
 
 /** A suggestion after the user's corrections. */
 data class AcceptedFolder(val folderId: String?, val name: String, val apps: List<AppEntry>)
@@ -18,7 +26,7 @@ data class SuggestionHistory(
 
 val AppEntry.packageKey: String get() = "$userSerial:$packageName"
 
-private const val MIN_APPS_IN_NEW_FOLDER = 3
+const val MIN_APPS_IN_NEW_FOLDER = 3
 
 /** Suggests places only for apps that have none. Manual settings and rules stay as they are. */
 fun suggestFolders(arranged: ArrangedApps): List<FolderSuggestion> {

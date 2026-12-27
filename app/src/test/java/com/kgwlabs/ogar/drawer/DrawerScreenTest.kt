@@ -31,6 +31,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.kgwlabs.ogar.OgarTheme
+import com.kgwlabs.ogar.claude.ClaudeActions
+import com.kgwlabs.ogar.claude.ClaudePlan
+import com.kgwlabs.ogar.claude.ClaudeState
+import com.kgwlabs.ogar.claude.ClaudeWork
+import com.kgwlabs.ogar.claude.SentRequest
+import com.kgwlabs.ogar.claude.SortingTask
+import com.kgwlabs.ogar.claude.readFolderPlan
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -72,6 +79,25 @@ class DrawerScreenTest {
 
     /** Behaves like the view model, without the system and without saving to disk. */
     private val actions = object : DrawerActions {
+        override val claude = object : ClaudeActions {
+            private fun update(change: (ClaudeState) -> ClaudeState) { state = state.copy(claude = change(state.claude)) }
+            override fun setKey(key: String) = update { it.copy(hasKey = true) }
+            override fun deleteKey() = update { it.copy(hasKey = false) }
+            override fun setLimit(dollars: Int) = update { it.copy(record = it.record.copy(limitDollars = dollars)) }
+            override fun clearLog() = update { it.copy(record = it.record.copy(log = emptyList())) }
+            override fun sort(task: SortingTask) {
+                val sent = SentRequest(0, task.apps.size, task.request.text, 1_500_000, true)
+                val plan = readFolderPlan("""{"folders":[{"name":"Dom","apps":[1,2,3]}]}""", task.apps, task.folders)!!
+                update {
+                    it.copy(
+                        record = it.record.copy(excluded = task.excluded, log = listOf(sent)),
+                        spentNanos = sent.costNanos,
+                        work = ClaudeWork.Ready(ClaudePlan(plan, task.isFromScratch)),
+                    )
+                }
+            }
+            override fun reset() = update { it.copy(work = ClaudeWork.None) }
+        }
         private fun set(layout: Layout, message: DrawerMessage? = null) {
             state = state.copy(layout = layout, arranged = arrange(state.apps, layout), message = message)
         }
@@ -147,6 +173,32 @@ class DrawerScreenTest {
         rule.onNodeWithText("Zastosuj").performClick()
         assertEquals(false, state.layout.folders.any { it.name == "Worek" })
         assertEquals(true, state.arranged.folders.any { app("Kalkulator") in it.apps })
+    }
+
+    @Test
+    fun `Claude sorts only the apps that the user agreed to send`() {
+        showUnorganized()
+        rule.onNodeWithText("Zobacz plan").performClick()
+        rule.onNodeWithText("Poproś Claude o propozycje").performClick()
+        rule.onAllNodes(hasSetTextAction()).onLast().performTextInput("sk-ant-test")
+        screenshot("claude-key")
+        rule.onNodeWithText("Zapisz").performClick()
+        rule.onNodeWithText("Zamknij").performClick()
+        rule.onAllNodesWithText("Aparat").onLast().performClick()
+        screenshot("claude-send")
+        rule.onNodeWithText("Wyślij (${apps.size - 1})").performClick()
+        screenshot("claude-plan")
+        rule.onNodeWithText("Zastosuj").performClick()
+        val folder = state.arranged.folders.single()
+        assertEquals("Dom", folder.folder.name)
+        assertEquals(listOf("Bank Testowy", "Budzik", "Dyktafon"), folder.apps.map { it.label })
+        rule.waitForIdle()
+        assertEquals(ClaudeWork.None, state.claude.work)
+
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Ustawienia").performClick()
+        rule.onNodeWithText("Ustaw Claude").performScrollTo().performClick()
+        screenshot("claude-settings")
     }
 
     @Test

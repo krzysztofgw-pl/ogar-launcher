@@ -69,6 +69,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.claude.ClaudeSettingsScreen
 
 /** How much of the drawer background covers the wallpaper, from 0 to 1. */
 @Composable
@@ -87,8 +88,10 @@ private sealed interface Overlay {
     data class AppOptions(val appId: String) : Overlay
     data class EditFolder(val folderId: String?, val appToMove: AppEntry? = null) : Overlay
     data class PickApps(val folderId: String) : Overlay
-    data object Organize : Overlay
+    /** [isSending] opens the part about Claude, with [isFromScratch] as the user left it. */
+    data class Organize(val isSending: Boolean = false, val isFromScratch: Boolean? = null) : Overlay
     data object Settings : Overlay
+    data class Claude(val previous: Overlay) : Overlay
 }
 
 @Composable
@@ -123,7 +126,13 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = opacity))) {
             if (overlay == Overlay.Settings) {
                 // Replaces the drawer instead of covering it, so the chosen background is visible at once.
-                SettingsScreen(state, icons, actions, onDismiss = { overlay = null })
+                SettingsScreen(
+                    state = state,
+                    icons = icons,
+                    actions = actions,
+                    onClaude = { overlay = Overlay.Claude(Overlay.Settings) },
+                    onDismiss = { overlay = null },
+                )
                 return@Box
             }
 
@@ -141,7 +150,7 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
                             search(state.apps, query, state.usage).firstOrNull()?.let(actions::launch)
                         },
                         onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
-                        onOrganize = { overlay = Overlay.Organize },
+                        onOrganize = { overlay = Overlay.Organize() },
                         onSettings = { overlay = Overlay.Settings },
                         onHome = onOpenHome,
                     )
@@ -168,7 +177,7 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
                                     icons = icons,
                                     iconEpoch = state.iconEpoch,
                                     actions = actions,
-                                    onOrganize = { overlay = Overlay.Organize },
+                                    onOrganize = { overlay = Overlay.Organize() },
                                     onOtherFolder = showOptions,
                                 )
                             }
@@ -277,9 +286,18 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
                         )
                     }
                 }
-                Overlay.Organize -> OrganizeScreen(
+                is Overlay.Claude -> ClaudeSettingsScreen(
+                    state = state.claude,
+                    actions = actions.claude,
+                    onDismiss = { overlay = current.previous },
+                )
+                is Overlay.Organize -> OrganizeScreen(
                     state = state,
                     icons = icons,
+                    claude = actions.claude,
+                    isSendingFirst = current.isSending,
+                    isFromScratchFirst = current.isFromScratch,
+                    onClaudeSettings = { overlay = Overlay.Claude(Overlay.Organize(isSending = true, isFromScratch = it)) },
                     onAccept = { accepted, isFromScratch ->
                         actions.acceptSuggestions(accepted, isFromScratch)
                         overlay = null

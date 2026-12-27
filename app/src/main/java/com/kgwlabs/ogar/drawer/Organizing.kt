@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.claude.ClaudeActions
+import com.kgwlabs.ogar.claude.ClaudeWork
+import com.kgwlabs.ogar.claude.SendToClaude
 
 /** One short question above the list: organize everything, or place a new app. */
 @Composable
@@ -106,7 +110,7 @@ private fun CardButtons(content: @Composable () -> Unit) {
     }
 }
 
-private const val PLAN_COLUMNS = 5
+const val PLAN_COLUMNS = 5
 
 /** The user's corrections to one suggestion. */
 private class Draft(suggestion: FolderSuggestion, name: String) {
@@ -125,38 +129,84 @@ private class Draft(suggestion: FolderSuggestion, name: String) {
 fun OrganizeScreen(
     state: DrawerState,
     icons: IconSource,
+    claude: ClaudeActions,
+    isSendingFirst: Boolean,
+    isFromScratchFirst: Boolean?,
+    onClaudeSettings: (isFromScratch: Boolean) -> Unit,
     onAccept: (List<AcceptedFolder>, isFromScratch: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     // The preview must not change under the user's finger, even if an app is installed meanwhile.
     val hasEarlier = remember { state.arranged.placements.values.any { it.source == PlacementSource.SUGGESTION } }
-    var isFromScratch by remember { mutableStateOf(hasEarlier && state.suggestions.isEmpty()) }
+    var isSending by remember { mutableStateOf(isSendingFirst) }
+    val plan = (state.claude.work as? ClaudeWork.Ready)?.plan
+    var isFromScratch by remember {
+        mutableStateOf(isFromScratchFirst ?: (hasEarlier && state.suggestions.isEmpty()))
+    }
     val layout = remember(isFromScratch) {
         if (isFromScratch) state.layout.withoutSuggestions(state.apps) else state.layout
     }
-    val suggestions = remember(isFromScratch) {
-        if (isFromScratch) suggestFolders(arrange(state.apps, layout)) else state.suggestions
+    val arranged = remember(isFromScratch) { if (isFromScratch) arrange(state.apps, layout) else state.arranged }
+    val candidates = remember(isFromScratch) {
+        arranged.loose.filter { arranged.placements[it.id]?.source == PlacementSource.NONE }
+    }
+    val suggestions = remember(isFromScratch, plan) {
+        plan?.suggestions ?: if (isFromScratch) suggestFolders(arranged) else state.suggestions
     }
     val names = suggestions.map { suggestion ->
-        layout.folders.find { it.id == suggestion.folderId }?.name ?: stringResource(suggestion.topic.title)
+        layout.folders.find { it.id == suggestion.folderId }?.name
+            ?: suggestion.name
+            ?: suggestion.topic?.let { stringResource(it.title) }.orEmpty()
     }
-    val drafts = remember(isFromScratch) { suggestions.zip(names, ::Draft) }
+    val drafts = remember(suggestions) { suggestions.zip(names, ::Draft) }
 
-    BackHandler(onBack = onDismiss)
+    // A plan or an unfinished request belongs to this screen only.
+    DisposableEffect(Unit) { onDispose { claude.reset() } }
+    val isAsking = isSending && plan == null
+    val stopSending = {
+        claude.reset()
+        isSending = false
+    }
+    BackHandler(onBack = if (isAsking) stopSending else onDismiss)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(top = 16.dp)) {
             Text(
-                text = stringResource(R.string.organize_title),
+                text = stringResource(if (isAsking) R.string.claude_send_title else R.string.organize_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
+            if (isAsking) {
+                SendToClaude(
+                    candidates = candidates,
+                    folders = arranged.folders,
+                    isFromScratch = isFromScratch,
+                    state = state.claude,
+                    actions = claude,
+                    icons = icons,
+                    iconEpoch = state.iconEpoch,
+                    onSettings = { onClaudeSettings(isFromScratch) },
+                    onBack = stopSending,
+                )
+                return@Column
+            }
             Text(
                 text = stringResource(if (drafts.isEmpty()) R.string.organize_nothing else R.string.organize_help),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
-            if (hasEarlier) {
+            if (hasEarlier && plan == null) {
                 SwitchRow(stringResource(R.string.organize_from_scratch), isFromScratch) { isFromScratch = it }
+            }
+            if (candidates.isNotEmpty() && plan == null) {
+                TextButton(
+                    onClick = {
+                        isSending = true
+                        if (!state.claude.hasKey) onClaudeSettings(isFromScratch)
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                ) {
+                    Text(stringResource(R.string.claude_ask))
+                }
             }
             LazyColumn(Modifier.weight(1f)) {
                 items(drafts) { draft -> DraftCard(draft, icons, state.iconEpoch) }
@@ -215,7 +265,16 @@ private fun DraftCard(draft: Draft, icons: IconSource, iconEpoch: Int) {
                 Column(Modifier.padding(top = 8.dp)) {
                     for (row in draft.apps.chunked(PLAN_COLUMNS)) {
                         Row {
-                            for (app in row) DraftApp(app, draft, icons, iconEpoch, Modifier.weight(1f))
+                            for (app in row) {
+                                PickableApp(
+                                    app = app,
+                                    isIncluded = app.id !in draft.skipped,
+                                    icons = icons,
+                                    iconEpoch = iconEpoch,
+                                    onChange = { if (it) draft.skipped.remove(app.id) else draft.skipped[app.id] = Unit },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                             repeat(PLAN_COLUMNS - row.size) { Box(Modifier.weight(1f)) }
                         }
                     }
@@ -226,13 +285,17 @@ private fun DraftCard(draft: Draft, icons: IconSource, iconEpoch: Int) {
 }
 
 @Composable
-private fun DraftApp(app: AppEntry, draft: Draft, icons: IconSource, iconEpoch: Int, modifier: Modifier) {
-    val isIncluded = app.id !in draft.skipped
+fun PickableApp(
+    app: AppEntry,
+    isIncluded: Boolean,
+    icons: IconSource,
+    iconEpoch: Int,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier,
+) {
     Column(
         modifier = modifier
-            .toggleable(isIncluded, role = Role.Checkbox) {
-                if (it) draft.skipped.remove(app.id) else draft.skipped[app.id] = Unit
-            }
+            .toggleable(isIncluded, role = Role.Checkbox, onValueChange = onChange)
             .alpha(if (isIncluded) 1f else 0.3f)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
