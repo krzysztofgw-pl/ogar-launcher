@@ -59,7 +59,6 @@
     <string name="category_official">Sprawy urzędowe</string>
     <string name="category_tools">Narzędzia</string>
     <string name="organize_apps">Zaproponuj foldery</string>
-    <string name="round_icons">Okrągłe ikony</string>
     <string name="placed_by_suggestion">Miejsce z przyjętej propozycji</string>
     <string name="suggestions_accepted">Aplikacje przeniesione do folderów: %1$s</string>
     <string name="organize_card_title">Ułożyć aplikacje?</string>
@@ -77,4 +76,17 @@
     <string name="close">Zamknij</string>
     <string name="accept_folder">Przyjmij folder „%1$s”</string>
     <string name="add_to_folder">Dodaj do „%1$s”</string>
+    <string name="settings">Ustawienia</string>
+    <string name="icon_theme">Motyw ikon</string>
+    <string name="icon_theme_original">Oryginalne</string>
+    <string name="icon_theme_system_colors">W kolorach systemu</string>
+    <string name="icon_theme_pack">Paczka ikon: %1$s</string>
+    <string name="icon_theme_help">Zainstaluj paczkę ikon, a pojawi się tutaj. Ogar obsługuje paczki przeznaczone dla Novy i większości innych launcherów.</string>
+    <string name="icon_theme_system_colors_help">Ikony biorą kolory z tapety. Aplikacje, które tego nie obsługują, zachowują własną ikonę.</string>
+    <string name="icon_theme_pack_help">Kształt poniżej dotyczy aplikacji, których nie ma w paczce.</string>
+    <string name="find_icon_packs">Znajdź paczki ikon w Sklepie Play</string>
+    <string name="icon_shape">Kształt ikon</string>
+    <string name="icon_shape_system">Taki jak w systemie</string>
+    <string name="icon_shape_round">Okrągły</string>
+    <string name="icon_shape_rounded_square">Zaokrąglony kwadrat</string>
 </resources>

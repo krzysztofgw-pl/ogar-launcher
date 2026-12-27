@@ -1,6 +1,7 @@
 package com.kgwlabs.ogar.drawer
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -65,7 +65,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.kgwlabs.ogar.BuildConfig
 import com.kgwlabs.ogar.R
 
 const val DRAWER_COLUMNS = 5
@@ -76,6 +75,7 @@ private sealed interface Overlay {
     data class EditFolder(val folderId: String?, val appToMove: AppEntry? = null) : Overlay
     data class PickApps(val folderId: String) : Overlay
     data object Organize : Overlay
+    data object Settings : Overlay
 }
 
 @Composable
@@ -114,8 +114,7 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) 
                     },
                     onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
                     onOrganize = { overlay = Overlay.Organize },
-                    hasRoundIcons = state.layout.hasRoundIcons,
-                    onRoundIconsChange = actions::setRoundIcons,
+                    onSettings = { overlay = Overlay.Settings },
                 )
             },
         ) { padding ->
@@ -248,6 +247,7 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) 
                 },
                 onDismiss = { overlay = null },
             )
+            Overlay.Settings -> SettingsScreen(state, icons, actions, onDismiss = { overlay = null })
             null -> Unit
         }
     }
@@ -310,20 +310,22 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
     ) {
         Text(stringResource(R.string.no_results, query.trim()), textAlign = TextAlign.Center)
         TextButton(
-            onClick = {
-                val uri = "market://search".toUri().buildUpon()
-                    .appendQueryParameter("q", query.trim())
-                    .appendQueryParameter("c", "apps")
-                    .build()
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: ActivityNotFoundException) {
-                    // A phone without the store has nothing to open.
-                }
-            },
+            onClick = { searchInStore(context, query.trim()) },
         ) {
             Text(stringResource(R.string.search_in_store))
         }
+    }
+}
+
+fun searchInStore(context: Context, query: String) {
+    val uri = "market://search".toUri().buildUpon()
+        .appendQueryParameter("q", query)
+        .appendQueryParameter("c", "apps")
+        .build()
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        // A phone without the store has nothing to open.
     }
 }
 
@@ -334,8 +336,7 @@ private fun SearchBar(
     onSearch: () -> Unit,
     onNewFolder: () -> Unit,
     onOrganize: () -> Unit,
-    hasRoundIcons: Boolean,
-    onRoundIconsChange: (Boolean) -> Unit,
+    onSettings: () -> Unit,
 ) {
     // The bar has its own background up to the screen edge, so the list never shows through.
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -374,13 +375,13 @@ private fun SearchBar(
             IconButton(onClick = onNewFolder) {
                 Icon(painterResource(R.drawable.ic_new_folder), stringResource(R.string.new_folder))
             }
-            OptionsMenu(onOrganize, hasRoundIcons, onRoundIconsChange)
+            OptionsMenu(onOrganize, onSettings)
         }
     }
 }
 
 @Composable
-private fun OptionsMenu(onOrganize: () -> Unit, hasRoundIcons: Boolean, onRoundIconsChange: (Boolean) -> Unit) {
+private fun OptionsMenu(onOrganize: () -> Unit, onSettings: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
@@ -395,17 +396,11 @@ private fun OptionsMenu(onOrganize: () -> Unit, hasRoundIcons: Boolean, onRoundI
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.round_icons)) },
+                text = { Text(stringResource(R.string.settings)) },
                 onClick = {
                     isOpen = false
-                    onRoundIconsChange(!hasRoundIcons)
+                    onSettings()
                 },
-                trailingIcon = { Checkbox(checked = hasRoundIcons, onCheckedChange = null) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.installed_version, BuildConfig.VERSION_NAME)) },
-                onClick = {},
-                enabled = false,
             )
         }
     }

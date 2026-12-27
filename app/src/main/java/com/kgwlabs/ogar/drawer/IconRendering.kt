@@ -8,23 +8,35 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.get
+import androidx.core.graphics.scale
 
 /** Adaptive icon layers reach a quarter of the icon size beyond each edge. */
 private const val LAYER_MARGIN = 0.25f
 private const val LEGACY_SCALE = 0.7f
 
-/** Gives every icon the same outline: the one set in the system, or a circle. */
-fun renderIcon(icon: Drawable, size: Int, isRound: Boolean): Bitmap {
+private const val ROUNDED_CORNER = 0.28f
+
+data class IconColors(val background: Int, val foreground: Int)
+
+/** Gives every icon the same outline. With [colors], icons that support it are drawn in two system colors. */
+fun renderIcon(icon: Drawable, size: Int, shape: IconShape, colors: IconColors? = null): Bitmap {
     val result = createBitmap(size, size)
     val canvas = Canvas(result)
     if (icon is AdaptiveIconDrawable) {
         val margin = (size * LAYER_MARGIN).toInt()
-        listOfNotNull(icon.background, icon.foreground).forEach { layer ->
+        val single = if (colors != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) icon.monochrome else null
+        val layers = if (colors != null && single != null) {
+            listOf(colors.background.toDrawable(), single.mutate().apply { setTint(colors.foreground) })
+        } else {
+            listOfNotNull(icon.background, icon.foreground)
+        }
+        layers.forEach { layer ->
             layer.setBounds(-margin, -margin, size + margin, size + margin)
             layer.draw(canvas)
         }
@@ -40,15 +52,39 @@ fun renderIcon(icon: Drawable, size: Int, isRound: Boolean): Bitmap {
             canvas.drawBitmap(legacy, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }
-    return cut(result, outline(size, isRound))
+    return cut(result, outline(size, shape))
 }
 
-private fun outline(size: Int, isRound: Boolean): Path =
-    if (isRound) {
-        Path().apply { addCircle(size / 2f, size / 2f, size / 2f, Path.Direction.CW) }
-    } else {
-        AdaptiveIconDrawable(ColorDrawable(Color.BLACK), null).apply { setBounds(0, 0, size, size) }.iconMask
+/** Draws an app the pack does not know with the pack's own background, mask and overlay. */
+fun renderFramed(icon: Bitmap, frame: IconFrame): Bitmap {
+    val size = icon.width
+    val result = createBitmap(size, size)
+    val canvas = Canvas(result)
+    val scaled = (size * frame.scale).toInt()
+    val offset = (size - scaled) / 2f
+    canvas.drawBitmap(icon.scale(scaled, scaled), offset, offset, null)
+    fun draw(layer: Drawable?, mode: PorterDuff.Mode) {
+        val bitmap = layer?.toBitmap(size, size) ?: return
+        canvas.drawBitmap(bitmap, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(mode) })
     }
+    // In this format the mask marks what to remove.
+    draw(frame.mask, PorterDuff.Mode.DST_OUT)
+    draw(frame.back, PorterDuff.Mode.DST_OVER)
+    draw(frame.overlay, PorterDuff.Mode.SRC_OVER)
+    return result
+}
+
+private fun outline(size: Int, shape: IconShape): Path {
+    val edge = size.toFloat()
+    return when (shape) {
+        IconShape.SYSTEM ->
+            AdaptiveIconDrawable(Color.BLACK.toDrawable(), null).apply { setBounds(0, 0, size, size) }.iconMask
+        IconShape.ROUND -> Path().apply { addCircle(edge / 2, edge / 2, edge / 2, Path.Direction.CW) }
+        IconShape.ROUNDED_SQUARE -> Path().apply {
+            addRoundRect(0f, 0f, edge, edge, edge * ROUNDED_CORNER, edge * ROUNDED_CORNER, Path.Direction.CW)
+        }
+    }
+}
 
 private fun cut(source: Bitmap, outline: Path): Bitmap {
     val result = createBitmap(source.width, source.height)

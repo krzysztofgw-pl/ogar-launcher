@@ -89,7 +89,10 @@ class DrawerScreenTest {
         override fun acceptSuggestions(accepted: List<AcceptedFolder>) =
             set(state.layout.withAccepted(accepted) { "new${state.layout.pins.size}" })
         override fun closeCard(card: DrawerCard) { state = state.copy(card = null) }
-        override fun setRoundIcons(isRound: Boolean) = set(state.layout.copy(hasRoundIcons = isRound))
+        override fun setIconStyle(style: IconStyle) { state = state.copy(settings = Settings(style)) }
+        override fun findIconPacks() {
+            state = state.copy(iconPacks = listOf(IconPackInfo("test.pack", "Kropki")))
+        }
         override fun undo(layout: Layout) = set(layout)
         override fun messageShown(message: DrawerMessage) { state = state.copy(message = null) }
     }
@@ -122,6 +125,17 @@ class DrawerScreenTest {
         val folder = state.arranged.folders.single { it.folder.name == "Podręczne" }
         assertEquals(false, app("Latarka") in folder.apps)
         assertEquals(true, app("Kalkulator") in folder.apps)
+    }
+
+    @Test
+    fun `icon theme and shape are chosen in settings`() {
+        show()
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Ustawienia").performClick()
+        rule.onNodeWithText("Okrągły").performClick()
+        rule.onNodeWithText("Paczka ikon: Kropki").performClick()
+        screenshot("settings")
+        assertEquals(IconStyle(IconTheme.PACK, "test.pack", IconShape.ROUND), state.settings.icons)
     }
 
     private fun screenshot(name: String) {

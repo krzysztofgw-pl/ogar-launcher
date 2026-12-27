@@ -17,6 +17,8 @@ Ogar can suggest folders for apps that have no place yet. You see the whole plan
 
 The layout and launch counts stay on the phone. The app has no internet access.
 
+In the settings you can pick the icon shape, icons in system colors (Android 13 or newer) or an installed icon pack in the format used by Nova and most other launchers.
+
 The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
 
 ## Trying it
