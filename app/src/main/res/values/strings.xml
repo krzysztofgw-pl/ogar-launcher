@@ -99,9 +99,8 @@
     <string name="backup_unreadable">This file is not an Ogar backup, or it is damaged. Nothing was changed.</string>
     <string name="backup_restored">Folders and settings restored</string>
     <string name="home_screens">Home screens</string>
-    <string name="home_empty">Swipe up to see your apps. Hold a finger here to arrange widgets.</string>
+    <string name="home_empty">Swipe up to see your apps. Hold a finger here to add widgets and icons.</string>
     <string name="add_widget">Add widget</string>
-    <string name="edit_widgets">Arrange</string>
     <string name="done">Done</string>
     <string name="apps">Apps</string>
     <string name="remove_widget">Remove widget</string>
@@ -204,4 +203,11 @@
     <string name="home_app_on">Ogar is the home app of this phone.</string>
     <string name="home_app_off">Another app opens with the Home button. You can choose Ogar, and go back the same way.</string>
     <string name="home_app_choose">Choose the home app</string>
+    <string name="add_icons">Add apps</string>
+    <string name="add_icons_title">Apps and folders for the home screen</string>
+    <string name="add_to_home">Add to home screen</string>
+    <string name="added_to_home">%1$s is on home page %2$d</string>
+    <string name="no_room_for_icon">There is no room left on the home screens</string>
+    <string name="remove_icon">Remove %1$s from the home screen</string>
+    <string name="missing_app">missing app</string>
 </resources>

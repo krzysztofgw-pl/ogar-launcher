@@ -16,6 +16,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.graphics.ColorUtils
@@ -28,8 +30,11 @@ import com.kgwlabs.ogar.drawer.AppEntry
 import com.kgwlabs.ogar.drawer.DrawerActions
 import com.kgwlabs.ogar.drawer.DrawerScreen
 import com.kgwlabs.ogar.drawer.DrawerViewModel
+import com.kgwlabs.ogar.drawer.Overlay
 import com.kgwlabs.ogar.drawer.isDark
+import com.kgwlabs.ogar.drawer.mostUsed
 
+private const val FIRST_DOCK_SIZE = 5
 private const val ADD_REQUEST = 1
 private const val RECONFIGURE_REQUEST = 2
 
@@ -70,14 +75,34 @@ class HomeActivity : ComponentActivity() {
             }
 
             OgarTheme(isDark) {
+                val overlay = remember { mutableStateOf<Overlay?>(null) }
+                val scope = rememberCoroutineScope()
+                var isPlain by remember { mutableStateOf(true) }
+                LaunchedEffect(state.isLoaded, drawerState.isLoaded) {
+                    if (drawerState.isLoaded) home.fillDock(mostUsed(drawerState.apps, drawerState.usage, FIRST_DOCK_SIZE).map { it.id })
+                }
+                fun openInDrawer(screen: Overlay) {
+                    overlay.value = screen
+                    slide.animateTo(scope, true)
+                }
                 HomeShell(
                     slide = slide,
                     homePress = homePress,
-                    canSwipeUp = { !home.widgets.isTouchInList },
+                    canSwipeUp = { isPlain && !home.widgets.isTouchInList },
                     home = { onOpenDrawer ->
                         HomeScreen(
                             state = state,
                             actions = home,
+                            apps = HomeApps(
+                                state = drawerState,
+                                icons = drawer.icons,
+                                isWallpaperDark = drawerState.wallpaperColors.isDarkWallpaper(isDark),
+                                onLaunch = drawer::launch,
+                                onOptions = { openInDrawer(Overlay.AppOptions(it.id)) },
+                                onEditFolder = { openInDrawer(Overlay.EditFolder(it.id)) },
+                                onPickApps = { openInDrawer(Overlay.PickApps(it.id)) },
+                            ),
+                            onPlainChange = { isPlain = it },
                             homePress = homePress,
                             onAdd = { choice, page -> choice.info?.let { add(it, page) } },
                             onOpenDrawer = onOpenDrawer,
@@ -87,7 +112,16 @@ class HomeActivity : ComponentActivity() {
                         ) { widget, onHold, modifier -> HostedWidget(home.widgets, widget, onHold, modifier) }
                     },
                     drawer = { isVisible, pullDown ->
-                        DrawerScreen(drawerState, drawer.icons, drawerActions, onOpenHome = null, isVisible, pullDown)
+                        DrawerScreen(
+                            state = drawerState,
+                            icons = drawer.icons,
+                            actions = drawerActions,
+                            onOpenHome = null,
+                            onAddToHome = { (application as OgarApp).addToHome(it) },
+                            isVisible = isVisible,
+                            overlayState = overlay,
+                            gridModifier = pullDown,
+                        )
                     },
                 )
             }

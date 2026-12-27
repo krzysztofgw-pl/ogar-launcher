@@ -15,9 +15,11 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.widget.Button
 import android.widget.FrameLayout
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -87,7 +89,7 @@ class HomeActivityTest {
     @Test
     fun `the drawer slides up and the Home button or going back closes it`() {
         val drawer = compose.onNodeWithContentDescription("New folder")
-        val home = compose.onNodeWithText("Add widget")
+        val home = compose.onNodeWithContentDescription("Page 1 of 3")
         drawer.assertIsNotDisplayed()
 
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.2f) }
@@ -97,7 +99,7 @@ class HomeActivityTest {
         drawer.assertIsNotDisplayed()
         home.assertIsDisplayed()
 
-        compose.onNodeWithText("Apps").performClick()
+        compose.onNodeWithContentDescription("Apps").performClick()
         drawer.assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         drawer.assertIsNotDisplayed()
@@ -112,11 +114,14 @@ class HomeActivityTest {
         pressHome()
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription("Page 2 of 3").assertIsDisplayed()
-        compose.onNodeWithText("Arrange").performClick()
+        startArranging()
+        compose.onNodeWithText("Done").assertIsDisplayed()
         pressHome()
-        compose.onNodeWithText("Arrange").assertIsDisplayed()
+        compose.onNodeWithText("Done").assertDoesNotExist()
         compose.onNodeWithContentDescription("Page 1 of 3").assertIsDisplayed()
     }
+
+    private fun startArranging() = compose.onRoot().performTouchInput { longClick(Offset(width * 0.3f, height * 0.3f)) }
 
     private fun pressHome() {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -129,6 +134,7 @@ class HomeActivityTest {
     @Test
     fun `chosen widget is saved after the user agrees`() {
         val file = File(compose.activity.filesDir, "home.json")
+        startArranging()
         compose.onNodeWithText("Add widget").performClick()
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Test clock").assertExists() }.isSuccess }
         compose.onNodeWithText("Test clock").performClick()

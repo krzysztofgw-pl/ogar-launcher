@@ -34,9 +34,9 @@ class HomeLayoutTest {
     @Test
     fun `widgets do not overlap or leave the page`() {
         val layout = HomeLayout().withNewWidget(1, 0, 5, 3)!!.withNewWidget(2, 0, 2, 2)!!
-        assertSame(layout, layout.withArea(2, GridArea(0, 2, 2, 2)))
-        assertSame(layout, layout.withArea(2, GridArea(4, 5, 2, 2)))
-        assertEquals(GridArea(3, 6, 2, 2), layout.withArea(2, GridArea(3, 6, 2, 2)).widgets.last().area)
+        assertSame(layout, layout.withArea(2, 0, GridArea(0, 2, 2, 2)))
+        assertSame(layout, layout.withArea(2, 0, GridArea(4, 5, 2, 2)))
+        assertEquals(GridArea(3, 6, 2, 2), layout.withArea(2, 0, GridArea(3, 6, 2, 2)).widgets.last().area)
     }
 
     @Test
@@ -44,5 +44,43 @@ class HomeLayoutTest {
         assertEquals(4, cellsFor(4, 40f, 76f, HOME_COLUMNS))
         assertEquals(3, cellsFor(0, 180f, 76f, HOME_COLUMNS))
         assertEquals(HOME_COLUMNS, cellsFor(0, 900f, 76f, HOME_COLUMNS))
+    }
+
+    private fun app(id: String) = Shortcut(appId = id)
+
+    @Test
+    fun `icons share pages with widgets`() {
+        val layout = HomeLayout().withNewWidget(1, 0, 5, 7)!!.withNewIcon(app("a"), 0)!!.withNewIcon(app("b"), 0)!!
+        assertEquals(listOf(PlacedIcon(app("a"), 0, 0, 7), PlacedIcon(app("b"), 0, 1, 7)), layout.icons)
+        val item = HomeItem.OfIcon(layout.icons[0])
+        assertSame(layout, layout.withIconMoved(item, IconPlace.OnPage(0, 2, 2)))
+        assertSame(layout, layout.withArea(1, 0, GridArea(0, 1, 5, 7)))
+        val full = layout.withNewWidget(2, 1, 5, 8)!!.withNewWidget(3, 2, 5, 8)!!
+        val filled = (0 until 3).fold(full) { all, id -> all.withNewIcon(app("$id"), 1)!! }
+        assertNull(filled.withNewIcon(app("c"), 0))
+    }
+
+    @Test
+    fun `an icon dropped on another one changes places with it`() {
+        val layout = HomeLayout(icons = listOf(PlacedIcon(app("a"), 0, 0, 0), PlacedIcon(app("b"), 1, 3, 3)))
+        val moved = layout.withIconMoved(HomeItem.OfIcon(layout.icons[0]), IconPlace.OnPage(1, 3, 3))
+        assertEquals(setOf(PlacedIcon(app("a"), 1, 3, 3), PlacedIcon(app("b"), 0, 0, 0)), moved.icons.toSet())
+        assertSame(layout, layout.withIconMoved(HomeItem.OfIcon(layout.icons[0]), IconPlace.OnPage(0, 0, 0)))
+    }
+
+    @Test
+    fun `icons move between the dock and the pages`() {
+        val dock = listOf("a", "b", "c").map(::app)
+        val icon = PlacedIcon(app("x"), 0, 2, 2)
+        val layout = HomeLayout(icons = listOf(icon), dock = dock)
+        fun names(changed: HomeLayout) = changed.dockIcons.joinToString("") { it.appId!! } to changed.icons.joinToString("") { it.shortcut.appId!! }
+
+        assertEquals("bca" to "x", names(layout.withIconMoved(HomeItem.OfDock(0), IconPlace.InDock(2))))
+        assertEquals("abxc" to "", names(layout.withIconMoved(HomeItem.OfIcon(icon), IconPlace.InDock(2))))
+        assertEquals("ac" to "xb", names(layout.withIconMoved(HomeItem.OfDock(1), IconPlace.OnPage(0, 0, 0))))
+        assertEquals("axc" to "b", names(layout.withIconMoved(HomeItem.OfDock(1), IconPlace.OnPage(0, 2, 2))))
+        val full = layout.copy(dock = "abcdef".map { app("$it") })
+        assertEquals("xbcdef" to "a", names(full.withIconMoved(HomeItem.OfIcon(icon), IconPlace.InDock(0))))
+        assertEquals("ab" to "x", names(layout.withoutIcon(HomeItem.OfDock(2))))
     }
 }

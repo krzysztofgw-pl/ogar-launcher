@@ -11,19 +11,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.kgwlabs.ogar.OgarTheme
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.drawer.AppEntry
+import com.kgwlabs.ogar.drawer.DrawerState
+import com.kgwlabs.ogar.drawer.Folder
+import com.kgwlabs.ogar.drawer.IconSource
+import com.kgwlabs.ogar.drawer.Layout
+import com.kgwlabs.ogar.drawer.arrange
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -55,7 +70,12 @@ class HomeScreenTest {
                 ),
             )
         }
-        override fun move(id: Int, area: GridArea) { state = state.copy(layout = state.layout.withArea(id, area)) }
+        override fun moveWidget(id: Int, page: Int, area: GridArea) { state = state.copy(layout = state.layout.withArea(id, page, area)) }
+        override fun moveIcon(item: HomeItem, place: IconPlace) { state = state.copy(layout = state.layout.withIconMoved(item, place)) }
+        override fun removeIcon(item: HomeItem) { state = state.copy(layout = state.layout.withoutIcon(item)) }
+        override fun addIcons(shortcuts: List<Shortcut>, page: Int) {
+            state = state.copy(layout = shortcuts.fold(state.layout) { layout, icon -> layout.withNewIcon(icon, page)!! })
+        }
         override fun remove(id: Int) {
             val widget = state.layout.widgets.first { it.id == id }
             state = state.copy(
@@ -69,12 +89,32 @@ class HomeScreenTest {
         override fun messageShown(message: HomeMessage) { state = state.copy(message = null) }
     }
 
-    private fun show(vararg widgets: PlacedWidget) {
-        state = state.copy(layout = HomeLayout(widgets = widgets.toList()))
+    private val drawerApps = listOf("Aparat", "Budzik", "Galeria", "Mapa rowerowa", "Muzyka", "Notatnik", "Pogoda", "Radio", "Szachy")
+        .map { AppEntry("test.${it.lowercase().replace(' ', '.')}", "Main", it) }
+    private val launched = mutableListOf<String>()
+    private val icons = object : IconSource {
+        override fun cached(app: AppEntry): ImageBitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            .apply { eraseColor(android.graphics.Color.HSVToColor(floatArrayOf((app.label.hashCode() and 0xff) * 1.4f, 0.5f, 0.8f))) }
+            .asImageBitmap()
+        override suspend fun load(app: AppEntry) = cached(app)
+    }
+
+    private fun shortcut(label: String) = Shortcut(appId = drawerApps.first { it.label == label }.id)
+
+    private fun show(vararg widgets: PlacedWidget) = show(HomeLayout(widgets = widgets.toList()))
+
+    private fun show(layout: HomeLayout) {
+        state = state.copy(layout = layout)
+        val drawerLayout = Layout(folders = listOf(Folder("media", "Media", listOf("muzyka", "radio"))))
+        val apps = HomeApps(
+            state = DrawerState(true, drawerApps, drawerLayout, arrange(drawerApps, drawerLayout)),
+            icons = icons, isWallpaperDark = false, onLaunch = { launched += it.label },
+            onOptions = {}, onEditFolder = {}, onPickApps = {},
+        )
         rule.setContent {
             OgarTheme {
                 HomeScreen(
-                    state, actions,
+                    state, actions, apps,
                     onAdd = { choice, page -> added += choice.label to page },
                     onOpenDrawer = {}, canReconfigure = { it == 1 }, onReconfigure = {}, preview = { _, _ -> null },
                 ) { widget, _, modifier ->
@@ -89,6 +129,7 @@ class HomeScreenTest {
     @Test
     fun `a widget is chosen from the list`() {
         show()
+        startArranging()
         rule.onNodeWithText("Dodaj widget").performClick()
         screenshot("home-picker")
         rule.onNode(hasSetTextAction()).performTextInput("pogoda")
@@ -101,7 +142,7 @@ class HomeScreenTest {
     fun `widgets are moved, resized, removed and brought back`() {
         val other = PlacedWidget(2, 0, GridArea(0, 4, 5, 2))
         show(PlacedWidget(1, 0, GridArea(0, 0, 3, 3)), other)
-        rule.onNodeWithText("Ułóż").performClick()
+        startArranging()
         screenshot("home-edit")
         val cell = cellWidthDp * rule.density.density
 
@@ -120,6 +161,61 @@ class HomeScreenTest {
         rule.onNodeWithText("Cofnij").performClick()
         rule.waitForIdle()
         assertEquals(setOf(1, 2), state.layout.widgets.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `apps and folders are added, opened and dragged to the dock and to the next page`() {
+        show(HomeLayout(widgets = listOf(PlacedWidget(1, 0, GridArea(0, 0, 5, 2))), dock = listOf("Aparat", "Budzik", "Galeria").map(::shortcut)))
+        startArranging()
+        rule.onNodeWithText("Dodaj aplikacje").performClick()
+        screenshot("home-icons")
+        rule.onNodeWithText("Media").performClick()
+        rule.onNodeWithText("Pogoda").performClick()
+        rule.onNodeWithText("Mapa rowerowa").performClick()
+        rule.onNodeWithText("Zapisz").performClick()
+        rule.onNodeWithText("Pogoda").performClick()
+        assertEquals(emptyList<String>(), launched)
+        screenshot("home-arranging")
+        rule.onNodeWithText("Gotowe").performClick()
+        screenshot("home-ready")
+        rule.onNodeWithText("Pogoda").performClick()
+        rule.onNodeWithText("Media").performClick()
+        rule.onNodeWithText("Radio").performClick()
+        rule.onNodeWithContentDescription("Budzik").performClick()
+        assertEquals(listOf("Pogoda", "Radio", "Budzik"), launched)
+
+        startArranging()
+        val dock = rule.onNodeWithContentDescription("Budzik").getBoundsInRoot()
+        val target = with(rule.density) { Offset(dock.left.toPx(), dock.top.toPx() + 40) }
+        val weather = rule.onNodeWithText("Pogoda").getBoundsInRoot()
+        val start = with(rule.density) { Offset((weather.left + weather.width / 2).toPx(), (weather.top + weather.height / 2).toPx()) }
+        rule.onRoot().performTouchInput { swipe(start, target, 400) }
+        rule.waitForIdle()
+        assertEquals(listOf("Aparat", "Pogoda", "Budzik", "Galeria").map(::shortcut), state.layout.dockIcons)
+
+        // Holding at the edge turns the page.
+        val map = rule.onNodeWithText("Mapa rowerowa").getBoundsInRoot()
+        val from = with(rule.density) { Offset((map.left + map.width / 2).toPx(), (map.top + map.height / 2).toPx()) }
+        rule.onRoot().performTouchInput {
+            down(from)
+            moveTo(Offset(width - 5f, from.y))
+            advanceEventTime(200)
+        }
+        rule.mainClock.advanceTimeBy(1_100)
+        rule.onRoot().performTouchInput {
+            moveTo(Offset(width / 2f, height / 3f))
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(1, state.layout.icons.first { it.shortcut == shortcut("Mapa rowerowa") }.page)
+
+        rule.onNodeWithContentDescription("Usuń Aparat z ekranu głównego").performClick()
+        assertEquals(3, state.layout.dockIcons.size)
+    }
+
+    private fun startArranging() {
+        rule.onRoot().performTouchInput { longClick(Offset(width * 0.5f, height * 0.68f)) }
+        rule.waitForIdle()
     }
 
     private fun screenshot(name: String) {

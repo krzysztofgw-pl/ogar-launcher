@@ -49,6 +49,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,7 +93,8 @@ fun backgroundOpacity(state: DrawerState): Float {
 }
 
 /** What is open on top of the drawer. */
-private sealed interface Overlay {
+/** A screen or a sheet on top of the drawer. */
+sealed interface Overlay {
     data class AppOptions(val appId: String) : Overlay
     data class EditFolder(val folderId: String?, val appToMove: AppEntry? = null) : Overlay
     data class PickApps(val folderId: String) : Overlay
@@ -109,12 +111,14 @@ fun DrawerScreen(
     actions: DrawerActions,
     /** Null when the drawer is already a part of the home screens. */
     onOpenHome: (() -> Unit)?,
+    onAddToHome: (AppEntry) -> Unit,
     isVisible: Boolean = true,
+    overlayState: MutableState<Overlay?> = remember { mutableStateOf(null) },
     gridModifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
-    var overlay by remember { mutableStateOf<Overlay?>(null) }
+    var overlay by overlayState
     val gridState = rememberLazyGridState()
     val snackbar = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
@@ -276,6 +280,7 @@ fun DrawerScreen(
                             icons = icons,
                             actions = actions,
                             onNewFolder = { overlay = Overlay.EditFolder(folderId = null, appToMove = app) },
+                            onAddToHome = { onAddToHome(app) },
                             onDismiss = { if (overlay == current) overlay = null },
                         )
                     }
