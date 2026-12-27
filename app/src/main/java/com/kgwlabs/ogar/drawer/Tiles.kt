@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kgwlabs.ogar.R
 
-private val IconSize = InstalledApps.ICON_DP.dp
 
 @Composable
 fun AppIcon(app: AppEntry, icons: IconSource, iconEpoch: Int, size: Dp, modifier: Modifier = Modifier) {
@@ -59,7 +59,7 @@ fun AppTile(
         longClickLabel = stringResource(R.string.app_options),
         modifier = modifier.semantics { contentDescription = description },
     ) {
-        AppIcon(app, icons, iconEpoch, IconSize)
+        AppIcon(app, icons, iconEpoch, LocalTileStyle.current.grid.iconDp.dp)
     }
 }
 
@@ -79,18 +79,24 @@ fun FolderTile(
         longClickLabel = stringResource(R.string.edit_folder),
         modifier = modifier,
     ) {
+        val size = LocalTileStyle.current.grid.iconDp.dp
+        val count = LocalTileStyle.current.folders.previewCount
+        val columns = if (count > 4) 3 else 2
+        val gap = 3.dp
+        // The small icons take about three quarters of the tile, whatever its size.
+        val smallIcon = (size * 0.77f - gap * (columns - 1)) / columns
         Surface(
-            modifier = Modifier.size(IconSize),
-            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.size(size),
+            shape = RoundedCornerShape(size * 0.32f),
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                for (row in contents.apps.take(4).chunked(2)) {
-                    Row(Modifier.size(width = 43.dp, height = 20.dp), Arrangement.spacedBy(3.dp)) {
-                        for (app in row) AppIcon(app, icons, iconEpoch, 20.dp)
+                for (row in contents.apps.take(count).chunked(columns)) {
+                    Row(Modifier.width(size * 0.77f), Arrangement.spacedBy(gap)) {
+                        for (app in row) AppIcon(app, icons, iconEpoch, smallIcon)
                     }
                 }
             }
@@ -121,25 +127,28 @@ private fun Tile(
     }
 }
 
-/** Always takes two lines, so that rows keep the same height. A long word gets a smaller font instead of being cut. */
+/** Always takes the chosen number of lines, so that rows keep the same height. A long word gets a smaller font instead of being cut. */
 @Composable
 private fun TileLabel(label: String) {
+    val (_, _, labelPercent, labelLines) = LocalTileStyle.current.grid
+    if (labelLines == 0) return
+    val scale = labelPercent / 100f
     val longestWord = remember(label) { label.split(' ').maxOf { it.length } }
     Text(
         text = label,
         style = MaterialTheme.typography.labelMedium.copy(
             fontSize = when {
-                longestWord <= 11 -> 12.sp
-                longestWord <= 13 -> 11.sp
-                else -> 10.sp
+                longestWord <= 11 -> 12.sp * scale
+                longestWord <= 13 -> 11.sp * scale
+                else -> 10.sp * scale
             },
-            lineHeight = 15.sp,
+            lineHeight = 15.sp * scale,
             letterSpacing = 0.sp,
         ),
         textAlign = TextAlign.Center,
         // A single word cannot be split well, so it ends with an ellipsis if it still does not fit.
-        maxLines = if (label.any(Char::isWhitespace)) 2 else 1,
+        maxLines = if (label.any(Char::isWhitespace)) labelLines else 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.height(with(LocalDensity.current) { 30.sp.toDp() }),
+        modifier = Modifier.height(with(LocalDensity.current) { (15.sp * scale * labelLines).toDp() }),
     )
 }

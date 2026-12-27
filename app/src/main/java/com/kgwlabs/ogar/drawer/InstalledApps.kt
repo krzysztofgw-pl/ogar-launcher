@@ -1,5 +1,6 @@
 package com.kgwlabs.ogar.drawer
 
+import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -36,20 +37,20 @@ interface IconSource {
 class InstalledApps(private val context: Context) : IconSource {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
-    private val iconSize = (ICON_DP * context.resources.displayMetrics.density).toInt()
 
     /** Replaced as a whole, so an icon still being drawn in the old look never lands among the new ones. */
     @Volatile
-    private var iconSet = IconSet(IconLook(IconStyle(), null, 0), null)
+    private var iconSet = IconSet(IconLook(IconStyle(), 1, null, 0), null)
 
     /**
      * Switches to a new look of icons. Colors and the date also count, because system colors follow
      * the wallpaper and calendar icons show the day. Returns true if icons must be drawn again.
      */
-    suspend fun setIconStyle(style: IconStyle): Boolean = withContext(Dispatchers.IO) {
+    suspend fun setIconStyle(style: IconStyle, sizeDp: Int, isDark: Boolean): Boolean = withContext(Dispatchers.IO) {
         val look = IconLook(
             style = style,
-            colors = if (style.theme == IconTheme.SYSTEM_COLORS) systemColors() else null,
+            size = (sizeDp * context.resources.displayMetrics.density).toInt(),
+            colors = if (style.theme == IconTheme.SYSTEM_COLORS) systemColors(isDark) else null,
             dayOfMonth = LocalDate.now().dayOfMonth,
         )
         if (look == iconSet.look) return@withContext false
@@ -61,13 +62,17 @@ class InstalledApps(private val context: Context) : IconSource {
     suspend fun iconPacks(): List<IconPackInfo> = withContext(Dispatchers.IO) { IconPack.installed(context) }
 
     /** The same pairs of colors as in the system launcher. */
-    private fun systemColors(): IconColors {
-        val isDark = context.resources.configuration.isNightModeActive
-        return if (isDark) {
+    private fun systemColors(isDark: Boolean): IconColors =
+        if (isDark) {
             IconColors(context.getColor(android.R.color.system_neutral1_800), context.getColor(android.R.color.system_accent1_200))
         } else {
             IconColors(context.getColor(android.R.color.system_accent1_100), context.getColor(android.R.color.system_neutral2_700))
         }
+
+    /** The main colors are available without any permission, unlike the picture itself. */
+    suspend fun wallpaperColors(): List<Int> = withContext(Dispatchers.IO) {
+        val colors = WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        listOfNotNull(colors?.primaryColor, colors?.secondaryColor, colors?.tertiaryColor).map { it.toArgb() }
     }
 
     suspend fun load(): List<AppEntry> = withContext(Dispatchers.IO) {
@@ -105,7 +110,7 @@ class InstalledApps(private val context: Context) : IconSource {
             val info = launcherApps.resolveActivity(Intent().setComponent(app.component()), user) ?: return@withContext null
             val icon = draw(app, info, set).toDrawable(context.resources)
             context.packageManager.getUserBadgedIcon(icon, user)
-                .toBitmap(iconSize, iconSize)
+                .toBitmap(set.look.size, set.look.size)
                 .asImageBitmap()
                 .also { set.cache.put(app.id, it) }
         }
@@ -113,13 +118,14 @@ class InstalledApps(private val context: Context) : IconSource {
 
     private fun draw(app: AppEntry, info: LauncherActivityInfo, set: IconSet): Bitmap {
         val shape = set.look.style.shape
+        val size = set.look.size
         when (val fromPack = set.pack?.icon(app, set.look.dayOfMonth)) {
             null -> Unit
-            is AdaptiveIconDrawable -> return renderIcon(fromPack, iconSize, shape)
+            is AdaptiveIconDrawable -> return renderIcon(fromPack, size, shape)
             // Flat icons from a pack already have their intended outline.
-            else -> return fromPack.toBitmap(iconSize, iconSize)
+            else -> return fromPack.toBitmap(size, size)
         }
-        val icon = renderIcon(info.getIcon(0), iconSize, shape, set.look.colors)
+        val icon = renderIcon(info.getIcon(0), size, shape, set.look.colors)
         return set.pack?.frame(app)?.let { renderFramed(icon, it) } ?: icon
     }
 
@@ -130,7 +136,7 @@ class InstalledApps(private val context: Context) : IconSource {
             .forEach(cache::remove)
     }
 
-    private data class IconLook(val style: IconStyle, val colors: IconColors?, val dayOfMonth: Int)
+    private data class IconLook(val style: IconStyle, val size: Int, val colors: IconColors?, val dayOfMonth: Int)
 
     private class IconSet(val look: IconLook, val pack: IconPack?) {
         val cache = LruCache<String, ImageBitmap>(600)
@@ -174,8 +180,4 @@ class InstalledApps(private val context: Context) : IconSource {
         canUninstall = applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0,
         systemCategory = applicationInfo.category,
     )
-
-    companion object {
-        const val ICON_DP = 56
-    }
 }

@@ -9,9 +9,9 @@ import androidx.compose.ui.platform.LocalContext
 
 /** Colors come from the user's wallpaper (Material You). */
 @Composable
-fun OgarTheme(content: @Composable () -> Unit) {
+fun OgarTheme(isDark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val colors = if (isSystemInDarkTheme()) {
+    val colors = if (isDark) {
         dynamicDarkColorScheme(context)
     } else {
         dynamicLightColorScheme(context)

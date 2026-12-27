@@ -102,7 +102,7 @@ fun FolderPanel(
                         TextButton(onClick = { onAddApps(shown.folder) }) { Text(stringResource(R.string.add_apps)) }
                     } else {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(4),
+                            columns = GridCells.Fixed(LocalTileStyle.current.grid.columns.coerceAtMost(4)),
                             modifier = Modifier.padding(top = 8.dp).heightIn(max = 480.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

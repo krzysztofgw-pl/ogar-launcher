@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,6 +24,8 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -75,7 +80,7 @@ class DrawerScreenTest {
         override fun uninstall(app: AppEntry) = Unit
         override fun moveTo(app: AppEntry, folderId: String?) = set(
             state.layout.withPin(app, folderId),
-            DrawerMessage(com.kgwlabs.ogar.R.string.moved_out, listOf(app.label), state.layout),
+            DrawerMessage(com.kgwlabs.ogar.R.string.moved_out, listOf(app.label), Undo(state.layout)),
         )
         override fun useRules(app: AppEntry) = set(state.layout.withoutPin(app, state.apps))
         override fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?) {
@@ -89,11 +94,13 @@ class DrawerScreenTest {
         override fun acceptSuggestions(accepted: List<AcceptedFolder>) =
             set(state.layout.withAccepted(accepted) { "new${state.layout.pins.size}" })
         override fun closeCard(card: DrawerCard) { state = state.copy(card = null) }
-        override fun setIconStyle(style: IconStyle) { state = state.copy(settings = Settings(style)) }
+        override fun setSettings(settings: Settings) { state = state.copy(settings = settings) }
+        override fun exportBackup(uri: Uri) = Unit
+        override fun importBackup(uri: Uri) = Unit
         override fun findIconPacks() {
             state = state.copy(iconPacks = listOf(IconPackInfo("test.pack", "Kropki")))
         }
-        override fun undo(layout: Layout) = set(layout)
+        override fun undo(undo: Undo) = set(undo.layout)
         override fun messageShown(message: DrawerMessage) { state = state.copy(message = null) }
     }
 
@@ -132,10 +139,42 @@ class DrawerScreenTest {
         show()
         rule.onNodeWithContentDescription("Więcej opcji").performClick()
         rule.onNodeWithText("Ustawienia").performClick()
-        rule.onNodeWithText("Okrągły").performClick()
-        rule.onNodeWithText("Paczka ikon: Kropki").performClick()
         screenshot("settings")
-        assertEquals(IconStyle(IconTheme.PACK, "test.pack", IconShape.ROUND), state.settings.icons)
+        rule.onNodeWithText("Zaokrąglony kwadrat").performScrollTo().performClick()
+        rule.onNodeWithText("Paczka ikon: Kropki").performScrollTo().performClick()
+        screenshot("settings-icons")
+        assertEquals(IconStyle(IconTheme.PACK, "test.pack", IconShape.ROUNDED_SQUARE), state.settings.icons)
+    }
+
+    @Test
+    fun `grid, folder order and background follow the settings`() {
+        show()
+        state = state.copy(
+            settings = Settings(
+                grid = GridSettings(columns = 4, iconDp = 72, labelLines = 1),
+                folders = FolderSettings(areFirst = false, previewCount = 9),
+                look = LookSettings(backgroundPercent = 40),
+            ),
+        )
+        screenshot("custom")
+        val folder = rule.onNodeWithText("Gry").getBoundsInRoot()
+        val before = rule.onNodeWithText("Galeria").getBoundsInRoot()
+        assertEquals(true, folder.top > before.top || folder.left > before.left)
+    }
+
+    @Test
+    fun `moving the slider turns off the automatic background`() {
+        show()
+        state = state.copy(
+            settings = Settings(look = LookSettings(isBackgroundAutomatic = true)),
+            wallpaperColors = listOf(Color.WHITE),
+        )
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Ustawienia").performClick()
+        // A white wallpaper under a light theme hides nothing, so the lowest background is enough.
+        rule.onNodeWithText("Widoczność tapety: 70%").assertExists()
+        rule.onNodeWithContentDescription("Widoczność tapety: 70%").performSemanticsAction(SemanticsActions.SetProgress) { it(20f); Unit }
+        assertEquals(LookSettings(backgroundPercent = 80), state.settings.look)
     }
 
     private fun screenshot(name: String) {
