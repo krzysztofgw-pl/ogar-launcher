@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
 private const val EXAMPLES_IN_FOLDER = 5
-private const val MAX_NAME_LENGTH = 40
+internal const val MAX_NAME_LENGTH = 40
 
 /** The answer refers to apps by number, which keeps it short and leaves no room for made-up apps. */
 private val folderSchema = mapOf(
@@ -63,7 +63,7 @@ fun folderRequest(apps: List<AppEntry>, folders: List<FolderContents>, excluded:
     return ClaudeRequest(system, text.trimEnd(), folderSchema)
 }
 
-private fun String.oneLine() = replace(Regex("\\s+"), " ").trim()
+internal fun String.oneLine() = replace(Regex("\\s+"), " ").trim()
 
 @Serializable
 private data class Answer(val folders: List<AnswerFolder>)

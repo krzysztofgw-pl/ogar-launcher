@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -74,6 +75,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.claude.ClaudeSettingsScreen
+import com.kgwlabs.ogar.claude.CommandAction
+import com.kgwlabs.ogar.claude.CommandScreen
 
 @Composable
 fun isDark(settings: Settings): Boolean = when (settings.look.colorMode) {
@@ -103,7 +106,8 @@ sealed interface Overlay {
     /** [isSending] opens the part about Claude, with [isFromScratch] as the user left it. */
     data class Organize(val isSending: Boolean = false, val isFromScratch: Boolean? = null) : Overlay
     data object Settings : Overlay
-    data class Claude(val previous: Overlay) : Overlay
+    data class Claude(val previous: Overlay?) : Overlay
+    data class Command(val text: String) : Overlay
 }
 
 @Composable
@@ -148,6 +152,10 @@ fun DrawerScreen(
     MessageEffect(state.message, snackbar, actions)
 
     val showOptions: (AppEntry) -> Unit = { overlay = Overlay.AppOptions(it.id) }
+    val askClaude = {
+        if (query.isNotBlank()) overlay = Overlay.Command(query.trim())
+        focusManager.clearFocus()
+    }
     val opacity = backgroundOpacity(state)
     val items = remember(state.arranged, state.settings.folders.areFirst) {
         drawerItems(state.arranged, state.settings.folders.areFirst)
@@ -180,7 +188,8 @@ fun DrawerScreen(
                         focus = searchFocus,
                         onQueryChange = { query = it },
                         onSearch = {
-                            search(state.apps, query, state.usage).firstOrNull()?.let(actions::launch)
+                            val found = search(state.apps, query, state.usage).firstOrNull()
+                            if (found != null) actions.launch(found) else if (state.claude.hasKey) askClaude()
                         },
                         onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
                         onOrganize = { overlay = Overlay.Organize() },
@@ -194,7 +203,7 @@ fun DrawerScreen(
                         CircularProgressIndicator()
                     }
                     query.isNotBlank() -> SearchResults(
-                        query, state, icons, padding, onOpen = actions::launch, onOptions = showOptions,
+                        query, state, icons, padding, onOpen = actions::launch, onOptions = showOptions, onAsk = askClaude,
                     )
                     else -> LazyVerticalGrid(
                         columns = GridCells.Fixed(state.settings.grid.columns),
@@ -325,6 +334,22 @@ fun DrawerScreen(
                     actions = actions.claude,
                     onDismiss = { overlay = current.previous },
                 )
+                is Overlay.Command -> CommandScreen(
+                    text = current.text,
+                    state = state,
+                    actions = actions.claude,
+                    onRun = { action ->
+                        overlay = null
+                        query = ""
+                        when (action) {
+                            is CommandAction.OpenApp -> actions.launch(action.app)
+                            is CommandAction.MoveApps -> actions.moveAll(action.apps, action.folder?.id, action.name)
+                            else -> Unit
+                        }
+                    },
+                    onSettings = { overlay = Overlay.Claude(previous = null) },
+                    onDismiss = { overlay = null },
+                )
                 is Overlay.Organize -> OrganizeScreen(
                     state = state,
                     icons = icons,
@@ -375,10 +400,11 @@ private fun SearchResults(
     padding: PaddingValues,
     onOpen: (AppEntry) -> Unit,
     onOptions: (AppEntry) -> Unit,
+    onAsk: () -> Unit,
 ) {
     val results = remember(query, state.apps, state.usage) { search(state.apps, query, state.usage) }
     if (results.isEmpty()) {
-        NoResults(query, Modifier.padding(padding))
+        NoResults(query, onAsk.takeIf { state.claude.hasKey }, Modifier.padding(padding))
         return
     }
     LazyVerticalGrid(
@@ -390,11 +416,16 @@ private fun SearchResults(
         items(results, key = { it.id }) { app ->
             AppTile(app, icons, state.iconEpoch, { onOpen(app) }, { onOptions(app) })
         }
+        if (state.claude.hasKey) {
+            item(key = "ask", span = { GridItemSpan(maxLineSpan) }) {
+                TextButton(onClick = onAsk) { Text(stringResource(R.string.ask_claude, query.trim())) }
+            }
+        }
     }
 }
 
 @Composable
-private fun NoResults(query: String, modifier: Modifier = Modifier) {
+private fun NoResults(query: String, onAsk: (() -> Unit)?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -402,6 +433,9 @@ private fun NoResults(query: String, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.no_results, query.trim()), textAlign = TextAlign.Center)
+        if (onAsk != null) {
+            Button(onClick = onAsk) { Text(stringResource(R.string.ask_claude, query.trim())) }
+        }
         TextButton(
             onClick = { searchInStore(context, query.trim()) },
         ) {

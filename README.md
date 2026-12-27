@@ -15,15 +15,17 @@ The app drawer with folders. It opens from its own icon and runs next to your cu
 
 Ogar can suggest folders for apps that have no place yet. You see the whole plan first, can correct it, and can undo it. Suggestions are made on the phone from a built-in list of topics and well-known app names. An app without clear clues stays outside folders. Folders can also be imported from a Nova Launcher backup.
 
-You can also ask Claude to sort the apps, with your own API key. Before every request Ogar shows what will be sent, lets you hold back any app, and gives the highest cost. A monthly limit stops requests that could go over it, and a log keeps the exact text of the last 20. The key is encrypted with the Android Keystore.
+You can also ask Claude to sort the apps, with your own API key. Before every sorting Ogar shows what will be sent, lets you hold back any app, and gives the highest cost. A monthly limit stops requests that could go over it, and a log keeps the exact text of the last 20. The key is encrypted with the Android Keystore.
 
-The layout and launch counts stay on the phone. Ogar uses the internet only for the requests to Claude that you confirm.
+Claude also takes commands typed in the app search, such as "wake me up at 6:30", "open the app for parcels" or "move these games to a folder". It can open apps, set alarms and timers, show places on the map, search the web, and prepare calendar events, messages and folder changes for you to confirm. The first command asks for consent to what is sent with every command.
+
+The layout and launch counts stay on the phone. Ogar uses the internet only for the requests to Claude that you start.
 
 In the settings you can change the grid, labels, folder order and the most used row, choose a light or dark look, and let the wallpaper show through the drawer. Folders and settings can be saved to a file and restored.
 
 You can also pick the icon shape, icons in system colors (Android 13 or newer) or an installed icon pack in the format used by Nova and most other launchers.
 
-Home screens are being tried out: three pages for widgets, apps and folders, and a dock below them. Hold a finger to arrange them. Swipe up to open the drawer and down to open the notifications or the search. Icons can show notification dots, if you allow it in the system settings. You can choose Ogar as the home app in the settings, or first open the home screens from the drawer menu.
+Home screens are being tried out: three pages for widgets, apps and folders, and a dock below them. Hold a finger to arrange them. Swipe up to open the drawer and down to open the notifications or the search. Icons can show notification dots, if you allow it in the system settings. Test versions from Releases come without the dots, because Play Protect blocks apps from the internet that can listen to notifications. You can choose Ogar as the home app in the settings, or first open the home screens from the drawer menu.
 
 The interface is in English and Polish. English is the default for all other languages. You can pick the language in the system settings for the app (Android 13 or newer).
 

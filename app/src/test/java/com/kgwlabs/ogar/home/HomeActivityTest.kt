@@ -119,7 +119,11 @@ class HomeActivityTest {
     @Test
     fun `swiping down can open the search`() {
         val drawer = (compose.activity.application as OgarApp).drawer
-        compose.waitUntil(5_000) { compose.runOnUiThread { drawer.state.value.isLoaded } }
+        compose.waitUntil(5_000) {
+            // The apps are loaded in the background and handed over through the main thread.
+            shadowOf(Looper.getMainLooper()).idle()
+            drawer.state.value.isLoaded
+        }
         compose.runOnUiThread { drawer.setSettings(Settings(home = HomeSettings(SwipeDown.SEARCH))) }
         compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.6f) }
         compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused()

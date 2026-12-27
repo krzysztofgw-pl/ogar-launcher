@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Play Protect refuses to install apps from the internet that can listen to notifications,
+         so notification dots are left for the versions from Google Play. -->
+    <application>
+        <service
+            android:name=".notifications.NotificationDotsService"
+            tools:node="remove" />
+    </application>
+
+</manifest>

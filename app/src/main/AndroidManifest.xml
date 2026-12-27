@@ -7,6 +7,9 @@
     <!-- Used only to ask Claude, after the user enters an API key and agrees to what is sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Claude can set an alarm or a timer in the clock app when the user asks for it. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Swiping down on the home screen opens the notifications. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 

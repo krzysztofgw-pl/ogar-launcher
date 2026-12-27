@@ -163,10 +163,10 @@
     <string name="nova_imported">Folders from Nova: apps moved: %1$s</string>
     <string name="claude">Claude</string>
     <string name="claude_language">English</string>
-    <string name="claude_on">Claude can suggest folders. It asks for your consent before every request.</string>
-    <string name="claude_off">Off. After you add your own API key, Claude can suggest folders, also for apps that Ogar does not know.</string>
+    <string name="claude_on">Claude can suggest folders and take commands typed in the search.</string>
+    <string name="claude_off">Off. With your own API key, Claude suggests folders also for apps Ogar does not know, and takes commands typed in the search.</string>
     <string name="claude_settings">Set up Claude</string>
-    <string name="claude_help">Ogar connects to Claude only when you tap Send, and each time shows what will be sent.</string>
+    <string name="claude_help">Ogar talks to Claude only when you ask it to. It shows what it sends before every sorting, and before the first command.</string>
     <string name="claude_key">API key</string>
     <string name="claude_key_help">Create a key in the Claude Console, with one workspace as its scope, and paste it here. API use is paid separately from a Claude Pro or Max plan. The key is encrypted on this phone, goes only to Anthropic, and is not part of any backup.</string>
     <string name="claude_key_wrong">A Claude key starts with %1$s and has no spaces.</string>
@@ -197,7 +197,7 @@
     <string name="claude_problem_busy">Claude is busy now. Try again in a moment.</string>
     <string name="claude_problem_offline">No connection to Claude. Check the internet and try again.</string>
     <string name="claude_problem_timeout">Claude did not answer in time. The request may still be charged, so its highest cost was counted.</string>
-    <string name="claude_problem_answer">Claude did not give a usable plan. Try again.</string>
+    <string name="claude_problem_answer">Claude did not give a usable answer. Try again.</string>
     <string name="claude_problem_other">It did not work. Try again later.</string>
     <string name="home_app">Home app</string>
     <string name="home_app_on">Ogar is the home app of this phone.</string>
@@ -224,4 +224,21 @@
     <string name="dots_off">Ogar can put a dot on apps with a waiting notification. Android calls this access to notifications. If the switch is blocked, open the app info of Ogar, tap the three dots and allow restricted settings.</string>
     <string name="dots_change">Open access to notifications</string>
     <string name="has_notification">has a notification</string>
+    <string name="ask_claude">Ask Claude: %1$s</string>
+    <string name="commands">Commands</string>
+    <string name="commands_help">Type what you need in the app search and tap Ask Claude. For example: wake me up at 6:30, open the app for parcels, move these games to a folder.</string>
+    <string name="commands_allowed">Send commands without asking</string>
+    <string name="command_consent">With every command Ogar sends to Anthropic, the maker of Claude: the command, the date and time, the names and identifiers of your apps, and the names of your folders. Apps you held back while sorting and hidden apps are left out. You can take this consent back in the Claude settings, and the log there shows everything that was sent.</string>
+    <string name="command_agree">Agree and send</string>
+    <string name="command_no_app">No app on this phone can do it.</string>
+    <string name="try_again">Try again</string>
+    <string name="command_open">Open %1$s</string>
+    <string name="command_alarm">Set an alarm for %1$s</string>
+    <string name="command_timer">Set a timer for %1$s</string>
+    <string name="command_navigate">Show on the map: %1$s</string>
+    <string name="command_search">Search the web: %1$s</string>
+    <string name="command_event">Add to calendar: %1$s, %2$s</string>
+    <string name="command_message">Choose who gets it: %1$s</string>
+    <string name="command_move">Move to %1$s: %2$s</string>
+    <string name="command_move_new">Create the folder %1$s with: %2$s</string>
 </resources>

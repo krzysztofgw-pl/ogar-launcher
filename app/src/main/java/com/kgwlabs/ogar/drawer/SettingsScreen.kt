@@ -261,6 +261,7 @@ private fun HomeAppSection(settings: Settings, actions: DrawerActions) {
 @Composable
 private fun DotsSection() {
     val context = LocalContext.current
+    if (remember { !NotificationDots.isAvailable(context) }) return
     var isAllowed by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { isAllowed = NotificationDots.isAllowed(context) }
     SectionTitle(R.string.dots)

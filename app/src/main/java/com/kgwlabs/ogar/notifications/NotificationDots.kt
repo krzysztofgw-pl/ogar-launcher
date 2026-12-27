@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
@@ -28,6 +29,14 @@ object NotificationDots {
     }
 
     fun component(context: Context) = ComponentName(context, NotificationDotsService::class.java)
+
+    /** Test versions from the internet come without the service, see `src/preview/AndroidManifest.xml`. */
+    fun isAvailable(context: Context): Boolean = try {
+        context.packageManager.getServiceInfo(component(context), 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
 
     fun isAllowed(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component(context))
