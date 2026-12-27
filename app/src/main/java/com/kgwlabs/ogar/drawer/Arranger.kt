@@ -27,8 +27,7 @@ fun parseRuleWords(text: String): List<String> =
 fun matchesRuleWord(app: AppEntry, word: String): Boolean {
     val wanted = normalize(word)
     if (wanted.isEmpty()) return false
-    return " ${normalize(app.label)}".contains(" $wanted") ||
-        app.packageName.split('.').any { normalize(it) == wanted }
+    return " ${app.normalizedLabel}".contains(" $wanted") || wanted in app.packageWords
 }
 
 fun labelOrder(locale: Locale = Locale.getDefault()): Comparator<String> {
@@ -36,7 +35,7 @@ fun labelOrder(locale: Locale = Locale.getDefault()): Comparator<String> {
     return Comparator { a, b -> collator.compare(a, b) }
 }
 
-/** Order of decisions: manual setting, folder rule, no folder. */
+/** Order of decisions: manual setting, folder rule, accepted suggestion, no folder. */
 fun arrange(apps: List<AppEntry>, layout: Layout, order: Comparator<String> = labelOrder()): ArrangedApps {
     val folders = layout.folders.sortedWith(compareBy(order) { it.name })
     val folderIds = folders.mapTo(HashSet()) { it.id }
@@ -45,8 +44,9 @@ fun arrange(apps: List<AppEntry>, layout: Layout, order: Comparator<String> = la
     val placements = apps.associate { app ->
         val pin = pins.find(app)?.takeIf { it.folderId == null || it.folderId in folderIds }
         app.id to when {
-            pin != null -> Placement(pin.folderId, PlacementSource.MANUAL)
+            pin != null && !pin.isSuggestion -> Placement(pin.folderId, PlacementSource.MANUAL)
             else -> folderByRule(app, folders)?.let { Placement(it.id, PlacementSource.RULE) }
+                ?: pin?.let { Placement(it.folderId, PlacementSource.SUGGESTION) }
                 ?: Placement(null, PlacementSource.NONE)
         }
     }
@@ -114,7 +114,7 @@ fun search(apps: List<AppEntry>, query: String, usage: Map<String, Double>): Lis
     val wanted = normalize(query)
     if (wanted.isEmpty()) return emptyList()
     fun rank(app: AppEntry): Int? {
-        val label = normalize(app.label)
+        val label = app.normalizedLabel
         return when {
             label.startsWith(wanted) -> 0
             label.contains(" $wanted") -> 1

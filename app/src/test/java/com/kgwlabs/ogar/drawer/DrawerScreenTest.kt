@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.kgwlabs.ogar.OgarTheme
 import java.io.File
@@ -85,14 +86,42 @@ class DrawerScreenTest {
         override fun deleteFolder(folder: Folder) = set(state.layout.withoutFolder(folder.id))
         override fun setFolderApps(folder: Folder, selected: Set<String>) =
             set(state.layout.withFolderApps(folder.id, selected, state.apps))
+        override fun acceptSuggestions(accepted: List<AcceptedFolder>) =
+            set(state.layout.withAccepted(accepted) { "new${state.layout.pins.size}" })
+        override fun closeCard(card: DrawerCard) { state = state.copy(card = null) }
+        override fun setRoundIcons(isRound: Boolean) = set(state.layout.copy(hasRoundIcons = isRound))
         override fun undo(layout: Layout) = set(layout)
         override fun messageShown(message: DrawerMessage) { state = state.copy(message = null) }
+    }
+
+    private fun showUnorganized() {
+        val arranged = arrange(apps, Layout())
+        val suggestions = suggestFolders(arranged)
+        state = DrawerState(
+            isLoaded = true, apps = apps, arranged = arranged, suggestions = suggestions,
+            card = DrawerCard.Organize(suggestions.sumOf { it.apps.size }, suggestions.size),
+        )
+        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions) } }
     }
 
     private fun show(usage: Map<String, Double> = emptyMap()) {
         val layout = Layout(folders = listOf(Folder("gry", "Gry", listOf("gra", "szachy", "łamigłówki")), Folder("paczki", "Paczki", listOf("kurier", "paczkomat"))))
         state = DrawerState(true, apps, layout, arrange(apps, layout), usage)
         rule.setContent { OgarTheme { DrawerScreen(state, icons, actions) } }
+    }
+
+    @Test
+    fun `suggested folders can be corrected before they are applied`() {
+        showUnorganized()
+        screenshot("card")
+        rule.onNodeWithText("Zobacz plan").performClick()
+        screenshot("organize")
+        rule.onAllNodesWithText("Latarka").onLast().performClick()
+        rule.onNodeWithText("Narzędzia").performTextReplacement("Podręczne")
+        rule.onNodeWithText("Zastosuj").performClick()
+        val folder = state.arranged.folders.single { it.folder.name == "Podręczne" }
+        assertEquals(false, app("Latarka") in folder.apps)
+        assertEquals(true, app("Kalkulator") in folder.apps)
     }
 
     private fun screenshot(name: String) {
@@ -167,8 +196,7 @@ class DrawerScreenTest {
     @Test
     fun `new folder with a rule collects matching apps`() {
         show()
-        rule.onNodeWithContentDescription("Więcej opcji").performClick()
-        rule.onNodeWithText("Nowy folder").performClick()
+        rule.onNodeWithContentDescription("Nowy folder").performClick()
         rule.onNodeWithText("Nazwa").performTextInput("Dojazdy")
         rule.onNodeWithText("Reguła: słowa z nazw aplikacji").performTextInput("mapa, rozkład")
         rule.onNodeWithText("Teraz pasują: Mapa rowerowa, Rozkład jazdy").assertExists()

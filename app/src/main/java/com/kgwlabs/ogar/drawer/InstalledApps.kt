@@ -17,6 +17,7 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,15 @@ class InstalledApps(private val context: Context) : IconSource {
     private val userManager = context.getSystemService(UserManager::class.java)
     private val iconSize = (ICON_DP * context.resources.displayMetrics.density).toInt()
     private val icons = LruCache<String, ImageBitmap>(600)
+
+    /** Icons already loaded keep the old shape, so the cache is emptied. */
+    var isRound: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                icons.evictAll()
+            }
+        }
 
     suspend fun load(): List<AppEntry> = withContext(Dispatchers.IO) {
         launcherApps.profiles.flatMap { user ->
@@ -66,7 +76,11 @@ class InstalledApps(private val context: Context) : IconSource {
     override suspend fun load(app: AppEntry): ImageBitmap? = icons.get(app.id) ?: withContext(Dispatchers.IO) {
         val user = userOf(app) ?: return@withContext null
         val info = launcherApps.resolveActivity(Intent().setComponent(app.component()), user) ?: return@withContext null
-        info.getBadgedIcon(0).toBitmap(iconSize, iconSize).asImageBitmap().also { icons.put(app.id, it) }
+        val icon = renderIcon(info.getIcon(0), iconSize, isRound).toDrawable(context.resources)
+        context.packageManager.getUserBadgedIcon(icon, user)
+            .toBitmap(iconSize, iconSize)
+            .asImageBitmap()
+            .also { icons.put(app.id, it) }
     }
 
     fun forgetIcons(packageName: String) {
@@ -111,6 +125,7 @@ class InstalledApps(private val context: Context) : IconSource {
         userSerial = serial,
         isMainProfile = user == Process.myUserHandle(),
         canUninstall = applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0,
+        systemCategory = applicationInfo.category,
     )
 
     companion object {

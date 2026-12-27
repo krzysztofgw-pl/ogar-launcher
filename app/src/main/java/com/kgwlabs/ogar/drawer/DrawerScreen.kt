@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +39,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -73,6 +75,7 @@ private sealed interface Overlay {
     data class AppOptions(val appId: String) : Overlay
     data class EditFolder(val folderId: String?, val appToMove: AppEntry? = null) : Overlay
     data class PickApps(val folderId: String) : Overlay
+    data object Organize : Overlay
 }
 
 @Composable
@@ -110,6 +113,9 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) 
                         search(state.apps, query, state.usage).firstOrNull()?.let(actions::launch)
                     },
                     onNewFolder = { overlay = Overlay.EditFolder(folderId = null) },
+                    onOrganize = { overlay = Overlay.Organize },
+                    hasRoundIcons = state.layout.hasRoundIcons,
+                    onRoundIconsChange = actions::setRoundIcons,
                 )
             },
         ) { padding ->
@@ -124,8 +130,20 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) 
                     columns = GridCells.Fixed(DRAWER_COLUMNS),
                     state = gridState,
                     contentPadding = gridPadding(padding),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    state.card?.let { card ->
+                        item(key = "card", span = { GridItemSpan(maxLineSpan) }) {
+                            SuggestionCard(
+                                card = card,
+                                icons = icons,
+                                iconEpoch = state.iconEpoch,
+                                actions = actions,
+                                onOrganize = { overlay = Overlay.Organize },
+                                onOtherFolder = showOptions,
+                            )
+                        }
+                    }
                     val frequent = mostUsed(state.apps, state.usage, DRAWER_COLUMNS)
                     if (frequent.isNotEmpty()) {
                         item(key = "most-used-header", span = { GridItemSpan(maxLineSpan) }) {
@@ -221,6 +239,15 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions) 
                     )
                 }
             }
+            Overlay.Organize -> OrganizeScreen(
+                state = state,
+                icons = icons,
+                onAccept = {
+                    actions.acceptSuggestions(it)
+                    overlay = null
+                },
+                onDismiss = { overlay = null },
+            )
             null -> Unit
         }
     }
@@ -265,7 +292,7 @@ private fun SearchResults(
     LazyVerticalGrid(
         columns = GridCells.Fixed(DRAWER_COLUMNS),
         contentPadding = gridPadding(padding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(results, key = { it.id }) { app ->
             AppTile(app, icons, state.iconEpoch, { onOpen(app) }, { onOptions(app) })
@@ -306,45 +333,54 @@ private fun SearchBar(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onNewFolder: () -> Unit,
+    onOrganize: () -> Unit,
+    hasRoundIcons: Boolean,
+    onRoundIconsChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .navigationBarsPadding()
-            .imePadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-            trailingIcon = if (query.isEmpty()) {
-                null
-            } else {
-                {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search))
+    // The bar has its own background up to the screen edge, so the list never shows through.
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                placeholder = { Text(stringResource(R.string.search_hint)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                trailingIcon = if (query.isEmpty()) {
+                    null
+                } else {
+                    {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search))
+                        }
                     }
-                }
-            },
-            singleLine = true,
-            shape = CircleShape,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onSearch() }),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-        )
-        OptionsMenu(onNewFolder)
+                },
+                singleLine = true,
+                shape = CircleShape,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { onSearch() }),
+                colors = TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+            )
+            IconButton(onClick = onNewFolder) {
+                Icon(painterResource(R.drawable.ic_new_folder), stringResource(R.string.new_folder))
+            }
+            OptionsMenu(onOrganize, hasRoundIcons, onRoundIconsChange)
+        }
     }
 }
 
 @Composable
-private fun OptionsMenu(onNewFolder: () -> Unit) {
+private fun OptionsMenu(onOrganize: () -> Unit, hasRoundIcons: Boolean, onRoundIconsChange: (Boolean) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }) {
@@ -352,11 +388,19 @@ private fun OptionsMenu(onNewFolder: () -> Unit) {
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.new_folder)) },
+                text = { Text(stringResource(R.string.organize_apps)) },
                 onClick = {
                     isOpen = false
-                    onNewFolder()
+                    onOrganize()
                 },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.round_icons)) },
+                onClick = {
+                    isOpen = false
+                    onRoundIconsChange(!hasRoundIcons)
+                },
+                trailingIcon = { Checkbox(checked = hasRoundIcons, onCheckedChange = null) },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.installed_version, BuildConfig.VERSION_NAME)) },
