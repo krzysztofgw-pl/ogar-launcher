@@ -13,7 +13,7 @@ The app drawer with folders. It opens from its own icon and runs next to your cu
 3. a suggestion you accepted,
 4. the list outside folders.
 
-Ogar can suggest folders for apps that have no place yet. You see the whole plan first, can correct it, and can undo it. Suggestions are made on the phone from app names, package names and the categories declared by their authors.
+Ogar can suggest folders for apps that have no place yet. You see the whole plan first, can correct it, and can undo it. Suggestions are made on the phone from a built-in list of topics and well-known app names. An app without clear clues stays outside folders. Folders can also be imported from a Nova Launcher backup.
 
 The layout and launch counts stay on the phone. The app has no internet access.
 

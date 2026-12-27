@@ -217,6 +217,12 @@ private fun BackupSection(actions: DrawerActions, onDismiss: () -> Unit) {
             onDismiss()
         }
     }
+    val importNova = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            actions.importNovaFolders(uri)
+            onDismiss()
+        }
+    }
 
     SectionTitle(R.string.backup)
     Help(R.string.backup_help)
@@ -224,6 +230,11 @@ private fun BackupSection(actions: DrawerActions, onDismiss: () -> Unit) {
         TextButton(onClick = { save.launch(BACKUP_FILE) }) { Text(stringResource(R.string.backup_save)) }
         // File managers often do not know the JSON type, so every file can be picked.
         TextButton(onClick = { restore.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.backup_restore)) }
+    }
+    SectionTitle(R.string.nova_title)
+    Help(R.string.nova_help)
+    TextButton(onClick = { importNova.launch(arrayOf("*/*")) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+        Text(stringResource(R.string.nova_import))
     }
 }
 
@@ -258,7 +269,7 @@ private fun SliderRow(title: String, value: Int, range: IntRange, step: Int = 1,
 }
 
 @Composable
-private fun SwitchRow(title: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

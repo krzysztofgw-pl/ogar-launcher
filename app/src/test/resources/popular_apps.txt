@@ -1,0 +1,308 @@
+# expected topic | label | package | category declared by the author
+GAMES|Candy Crush Saga|com.king.candycrushsaga|0
+GAMES|Clash Royale|com.supercell.clashroyale|0
+GAMES|Minecraft|com.mojang.minecraftpe|0
+GAMES|Chess|com.chess|0
+GAMES|Among Us|com.innersloth.spacemafia|0
+GAMES|Steam|com.valvesoftware.android.steam.community|7
+GAMES|Xbox|com.microsoft.xboxone.smartglass|-1
+GAMES|PlayStation App|com.scee.psxandroid|-1
+AI|ChatGPT|com.openai.chatgpt|7
+AI|Claude|com.anthropic.claude|7
+AI|Gemini|com.google.android.apps.bard|7
+AI|Perplexity|ai.perplexity.app.android|7
+AI|Microsoft Copilot|com.microsoft.copilot|7
+AI|DeepSeek|com.deepseek.chat|7
+AI|Grok|ai.x.grok|7
+AI|Character AI|ai.character.app|4
+PARCELS|InPost Mobile|pl.inpost.inmobile|7
+PARCELS|DPD Mobile|com.dpd.dpdmobile|7
+PARCELS|DHL Express Mobile|com.dhl.exp.dhlmobile|7
+PARCELS|FedEx Mobile|com.fedex.ida.android|7
+PARCELS|17TRACK|yqtrack.app|7
+PARCELS|AfterShip Package Tracker|com.aftership.AfterShip|7
+PARCELS|ORLEN Paczka|pl.orlenpaczka.app|-1
+FINANCE|IKO|pl.pkobp.iko|7
+FINANCE|mBank PL|pl.mbank|7
+FINANCE|Moje ING mobile|pl.ing.mojeing|7
+FINANCE|Santander mobile|pl.bzwbk.bzwbk24|7
+FINANCE|Millennium|wit.android.bcpBankingApp.millenniumPL|7
+FINANCE|Revolut|com.revolut.revolut|7
+FINANCE|PayPal|com.paypal.android.p2pmobile|7
+FINANCE|Wise|com.transferwise.android|7
+FINANCE|Portfel Google|com.google.android.apps.walletnfcrel|7
+FINANCE|Splitwise|com.Splitwise.SplitwiseMobile|7
+FINANCE|Monefy|com.monefy.app.lite|7
+FINANCE|PZU|pl.pzu.pzu24|-1
+FINANCE|Trading 212|com.avuscapital.trading212|7
+CRYPTO|Binance|com.binance.dev|7
+CRYPTO|Coinbase|com.coinbase.android|7
+CRYPTO|MetaMask|io.metamask|7
+CRYPTO|Ledger Live|com.ledger.live|7
+CRYPTO|CoinGecko|com.coingecko.coingeckoapp|5
+SHOPPING|Allegro|pl.allegro|7
+SHOPPING|OLX|pl.tablica|7
+SHOPPING|Vinted|fr.vinted|4
+SHOPPING|Temu|com.einnovation.temu|7
+SHOPPING|AliExpress|com.alibaba.aliexpresshd|7
+SHOPPING|Lidl Plus|com.lidl.eci.lidlplus|7
+SHOPPING|Biedronka|com.biedronka.mobileapp|7
+SHOPPING|Rossmann PL|pl.rossmann.centauros|7
+SHOPPING|Żappka|pl.zabka.apb2c|7
+SHOPPING|IKEA|com.ingka.ikea.app|7
+SHOPPING|Zalando|de.zalando.mobile|7
+SHOPPING|Amazon Shopping|com.amazon.mShop.android.shopping|7
+SHOPPING|Empik|com.empik.empikapp|7
+SHOPPING|Pepper|com.tippingcanoe.pepperpl|4
+SHOPPING|x-kom|pl.xkom|7
+SHOPPING|Leroy Merlin|pl.leroymerlin.android|7
+SHOPPING|Too Good To Go|com.app.tgtg|7
+FOOD|Glovo|com.glovo|7
+FOOD|Uber Eats|com.ubercab.eats|7
+FOOD|Pyszne.pl|com.yopeso.lieferando|7
+FOOD|McDonald's|com.mcdonalds.mobileapp|7
+FOOD|KFC Polska|pl.kfc|7
+FOOD|Wolt|com.wolt.android|7
+FOOD|Starbucks|com.starbucks.pl|7
+FOOD|Cookpad|com.mufumbo.android.recipe.search|4
+FOOD|Kwestia Smaku|com.kwestiasmaku|-1
+TRANSPORT|Uber|com.ubercab|6
+TRANSPORT|Bolt|ee.mtakso.client|6
+TRANSPORT|FREENOW|taxi.android.client|6
+TRANSPORT|Jakdojade|com.citynav.jakdojade.pl.android|6
+TRANSPORT|KOLEO|pl.astarium.koleo|6
+TRANSPORT|PKP INTERCITY|pl.intercity.app|6
+TRANSPORT|SkyCash|pl.skycash|6
+TRANSPORT|Lime|com.limebike|6
+TRANSPORT|Moovit|com.tranzmate|6
+TRANSPORT|FlixBus|de.flixbus.app|6
+TRANSPORT|BlaBlaCar|com.comuto|6
+CAR|ORLEN VITAY|pl.orlen.vitay|7
+CAR|Shell|com.shell.sitibv.motorist|6
+CAR|PlugShare|com.xatori.Plugshare|6
+CAR|Tesla|com.teslamotors.tesla|7
+CAR|Torque Lite|org.prowl.torquefree|-1
+CAR|mój BMW|de.bmw.connected.mobile20.row|7
+NAVIGATION|Mapy|com.google.android.apps.maps|6
+NAVIGATION|Waze|com.waze|6
+NAVIGATION|Yanosik|pl.neptis.yanosik.mobi.android|6
+NAVIGATION|HERE WeGo|com.here.app.maps|6
+NAVIGATION|OsmAnd|net.osmand|6
+NAVIGATION|Komoot|de.komoot.android|6
+NAVIGATION|Google Earth|com.google.earth|6
+NAVIGATION|Kompas|com.oneplus.compass|-1
+TRAVEL|Booking.com|com.booking|6
+TRAVEL|Airbnb|com.airbnb.android|6
+TRAVEL|Ryanair|com.ryanair.cheapflights|6
+TRAVEL|Wizz Air|com.wizzair.WizzAirApp|6
+TRAVEL|LOT Polish Airlines|pl.lot.lotmobile|6
+TRAVEL|Skyscanner|net.skyscanner.android.main|6
+TRAVEL|Tripadvisor|com.tripadvisor.tripadvisor|6
+TRAVEL|Hotels.com|com.hcom.android|6
+TRAVEL|Flightradar24|com.flightradar24free|6
+ESIM|Airalo|com.mobillium.airalo|7
+ESIM|Holafly|com.holafly.holafly|7
+ESIM|Nomad eSIM|com.lotusflare.nomad|7
+COMMUNICATION|WhatsApp|com.whatsapp|4
+COMMUNICATION|Messenger|com.facebook.orca|4
+COMMUNICATION|Telegram|org.telegram.messenger|4
+COMMUNICATION|Signal|org.thoughtcrime.securesms|4
+COMMUNICATION|Discord|com.discord|4
+COMMUNICATION|Gmail|com.google.android.gm|7
+COMMUNICATION|Outlook|com.microsoft.office.outlook|7
+COMMUNICATION|Telefon|com.google.android.dialer|4
+COMMUNICATION|Wiadomości|com.google.android.apps.messaging|4
+COMMUNICATION|Kontakty|com.google.android.contacts|7
+COMMUNICATION|Zoom|us.zoom.videomeetings|7
+COMMUNICATION|Teams|com.microsoft.teams|7
+COMMUNICATION|Meet|com.google.android.apps.tachyon|7
+COMMUNICATION|Slack|com.Slack|7
+COMMUNICATION|Proton Mail|ch.protonmail.android|7
+SOCIAL|Facebook|com.facebook.katana|4
+SOCIAL|Instagram|com.instagram.android|4
+SOCIAL|Threads|com.instagram.barcelona|4
+SOCIAL|X|com.twitter.android|5
+SOCIAL|TikTok|com.zhiliaoapp.musically|2
+SOCIAL|Snapchat|com.snapchat.android|4
+SOCIAL|Reddit|com.reddit.frontpage|4
+SOCIAL|LinkedIn|com.linkedin.android|4
+SOCIAL|Pinterest|com.pinterest|4
+SOCIAL|Tinder|com.tinder|4
+SOCIAL|Wykop|pl.wykop.droid|5
+MUSIC|Spotify|com.spotify.music|1
+MUSIC|YT Music|com.google.android.apps.youtube.music|1
+MUSIC|TIDAL|com.aspiro.tidal|1
+MUSIC|SoundCloud|com.soundcloud.android|1
+MUSIC|Shazam|com.shazam.android|1
+MUSIC|Radio Garden|com.jonathanpuckey.radiogarden|1
+MUSIC|Pocket Casts|au.com.shiftyjelly.pocketcasts|1
+MUSIC|Eska|pl.eska|1
+VIDEO|YouTube|com.google.android.youtube|2
+VIDEO|Netflix|com.netflix.mediaclient|2
+VIDEO|HBO Max|com.wbd.stream|2
+VIDEO|Disney+|com.disney.disneyplus|2
+VIDEO|Prime Video|com.amazon.avod.thirdpartyclient|2
+VIDEO|SkyShowtime|com.skyshowtime.skyshowtime.google|2
+VIDEO|CANAL+|com.canal.android.canal|2
+VIDEO|TVP VOD|com.tvp.tvpvod|2
+VIDEO|VLC|org.videolan.vlc|2
+VIDEO|Plex|com.plexapp.android|2
+VIDEO|Twitch|tv.twitch.android.app|2
+VIDEO|Filmweb|pl.filmweb|2
+VIDEO|IMDb|com.imdb.mobile|2
+NEWS|Onet|pl.onet.onet|5
+NEWS|Google News|com.google.android.apps.magazines|5
+NEWS|BBC News|bbc.mobile.news.ww|5
+NEWS|Feedly|com.devhd.feedly|5
+NEWS|Gazeta.pl LIVE|pl.gazeta.live|5
+NEWS|TVN24|pl.tvn.android.tvn24|5
+BOOKS|Kindle|com.amazon.kindle|7
+BOOKS|Legimi|com.legimi.app|7
+BOOKS|Audioteka|com.audioteka|1
+BOOKS|Storytel|grit.storytel.app|1
+BOOKS|Lubimyczytać|pl.lubimyczytac|4
+BOOKS|Moon+ Reader|com.flyersoft.moonreader|7
+BOOKS|Goodreads|com.goodreads|4
+PHOTOS|Aparat|com.oplus.camera|3
+PHOTOS|Zdjęcia|com.google.android.apps.photos|3
+PHOTOS|Lightroom|com.adobe.lrmobile|3
+PHOTOS|Snapseed|com.niksoftware.snapseed|3
+PHOTOS|Canva|com.canva.editor|7
+PHOTOS|GoPro Quik|com.gopro.smarty|3
+PHOTOS|Remini|com.bigwinepot.nwdn.international|3
+PHOTOS|CapCut|com.lemon.lvoverseas|2
+HEALTH|Health Connect|com.google.android.apps.healthdata|-1
+HEALTH|mojeIKP|pl.gov.cez.mojeikp|-1
+HEALTH|ZnanyLekarz|com.docplanner.patient.pl|7
+HEALTH|Medicover|pl.medicover.app|-1
+HEALTH|Flo|org.iggymedia.periodtracker|-1
+HEALTH|Fitatu|com.fitatu.tracker|-1
+HEALTH|Sleep as Android|com.urbandroid.sleep|7
+HEALTH|Apteka Gemini|pl.gemini.apteka|7
+SPORT|Strava|com.strava|-1
+SPORT|Garmin Connect|com.garmin.android.apps.connectmobile|-1
+SPORT|Zwift Companion|com.zwift.android.prod|-1
+SPORT|Fitbit|com.fitbit.FitbitMobile|-1
+SPORT|adidas Running|com.runtastic.android|-1
+SPORT|Flashscore|eu.livesport.FlashScore_com|5
+SPORT|Hevy|com.hevy|-1
+SPORT|MultiSport|pl.benefitsystems.multisport|-1
+NOTES|Kalendarz|com.google.android.calendar|7
+NOTES|Notatki Keep|com.google.android.keep|7
+NOTES|Notion|notion.id|7
+NOTES|Todoist|com.todoist|7
+NOTES|Lista zadań|com.google.android.apps.tasks|7
+NOTES|Obsidian|md.obsidian|7
+NOTES|Trello|com.trello|7
+NOTES|Microsoft OneNote|com.microsoft.office.onenote|7
+NOTES|TickTick|com.ticktick.task|7
+OFFICE|Dokumenty|com.google.android.apps.docs.editors.docs|7
+OFFICE|Arkusze|com.google.android.apps.docs.editors.sheets|7
+OFFICE|Prezentacje|com.google.android.apps.docs.editors.slides|7
+OFFICE|Word|com.microsoft.office.word|7
+OFFICE|Excel|com.microsoft.office.excel|7
+OFFICE|Adobe Acrobat|com.adobe.reader|7
+OFFICE|HP Smart|com.hp.printercontrol|7
+OFFICE|iLovePDF|com.ilovepdf.www|7
+OFFICE|Microsoft Lens|com.microsoft.office.officelens|7
+CLOUD|Dysk|com.google.android.apps.docs|7
+CLOUD|OneDrive|com.microsoft.skydrive|7
+CLOUD|Dropbox|com.dropbox.android|7
+CLOUD|MEGA|mega.privacy.android.app|7
+CLOUD|Nextcloud|com.nextcloud.client|7
+CLOUD|Synology Drive|com.synology.dsdrive|7
+SMART_HOME|SmartThings|com.samsung.android.oneconnect|7
+SMART_HOME|Google Home|com.google.android.apps.chromecast.app|7
+SMART_HOME|Home Assistant|io.homeassistant.companion.android|-1
+SMART_HOME|Tuya Smart|com.tuya.smart|-1
+SMART_HOME|Philips Hue|com.philips.lighting.hue2|-1
+SMART_HOME|Mi Home|com.xiaomi.smarthome|-1
+SMART_HOME|Roborock|com.roborock.smart|-1
+SMART_HOME|Ring|com.ringapp|-1
+SMART_HOME|IKEA Home smart|com.ikea.inter.homesmart.system2|-1
+DEVICES|Sony Sound Connect|com.sony.songpal.mdr|1
+DEVICES|JBL Headphones|com.jbl.oneaudio|1
+DEVICES|Galaxy Wearable|com.samsung.android.app.watchmanager|7
+DEVICES|HeyMelody|com.heytap.headset|1
+DEVICES|soundcore|com.oceanwing.soundcore|1
+DEVICES|Bose|com.bose.bosemusic|1
+PRINTING_3D|Bambu Handy|bbl.intl.bambulab.com|7
+PRINTING_3D|Thingiverse|com.makerbot.thingiverse|7
+PRINTING_3D|OctoRemote|com.kabacon.octoremote|7
+PRINTING_3D|Onshape 3D CAD|com.onshape.app|7
+PRINTING_3D|Prusa|cz.prusa3d.app|-1
+SHOOTING|Strelok Pro|com.borisov.strelokpro|7
+SHOOTING|MantisX|com.mantisx.shooting|-1
+SHOOTING|Applied Ballistics|com.appliedballistics.mobile|7
+DRONES|DJI Fly|dji.go.v5|3
+DRONES|Litchi for DJI Drones|com.aryuthere.visionplus|3
+DRONES|UAV Forecast|com.uavforecast|6
+EDUCATION|Duolingo|com.duolingo|-1
+EDUCATION|Tłumacz|com.google.android.apps.translate|7
+EDUCATION|DeepL|com.deepl.mobiletranslator|7
+EDUCATION|Librus|pl.librus.synergiaDru2|7
+EDUCATION|Photomath|com.microblink.photomath|-1
+EDUCATION|Coursera|org.coursera.android|-1
+EDUCATION|AnkiDroid|com.ichi2.anki|-1
+EDUCATION|Khan Academy|org.khanacademy.android|-1
+OFFICIAL|mObywatel|pl.nask.mobywatel|-1
+OFFICIAL|eZUS|pl.zus.mzus|7
+OFFICIAL|e-Urząd Skarbowy|pl.gov.mf.eus|7
+OFFICIAL|Karta Dużej Rodziny|pl.gov.kdr|-1
+NETWORK|NordVPN|com.nordvpn.android|7
+NETWORK|Proton VPN|ch.protonvpn.android|7
+NETWORK|WireGuard|com.wireguard.android|7
+NETWORK|AnyDesk|com.anydesk.anydeskandroid|7
+NETWORK|TeamViewer|com.teamviewer.teamviewer.market.mobile|7
+NETWORK|Fing|com.overlook.android.fing|7
+NETWORK|Speedtest|org.zwanoo.android.speedtest|7
+NETWORK|TP-Link Tether|com.tplink.tether|7
+SECURITY|Bitwarden|com.x8bit.bitwarden|7
+SECURITY|1Password|com.onepassword.android|7
+SECURITY|Google Authenticator|com.google.android.apps.authenticator2|7
+SECURITY|Microsoft Authenticator|com.azure.authenticator|7
+SECURITY|Aegis|com.beemdevelopment.aegis|7
+SECURITY|KeePassDX|com.kunzisoft.keepass.free|7
+WEATHER|Pogoda|net.oneplus.weather|-1
+WEATHER|Windy.com|com.windyty.android|-1
+WEATHER|AccuWeather|com.accuweather.android|5
+WEATHER|Yr|no.nrk.yr|-1
+WEATHER|Burze|pl.burze.dzis|-1
+BROWSERS|Chrome|com.android.chrome|7
+BROWSERS|Firefox|org.mozilla.firefox|7
+BROWSERS|Brave|com.brave.browser|7
+BROWSERS|Opera|com.opera.browser|7
+BROWSERS|DuckDuckGo|com.duckduckgo.mobile.android|7
+BROWSERS|Edge|com.microsoft.emmx|7
+MEASUREMENT|phyphox|de.rwth_aachen.phyphox|7
+MEASUREMENT|WiFi Analyzer|com.farproc.wifi.analyzer|7
+MEASUREMENT|Sound Meter|com.gamebasic.decibel|7
+MEASUREMENT|Bubble Level|org.nixgame.bubblelevel|7
+MEASUREMENT|CPU-Z|com.cpuid.cpu_z|7
+OPERATOR|Mój T-Mobile|pl.tmobile.miboa|7
+OPERATOR|Play24|pl.play.play24|7
+OPERATOR|Plus Online|pl.plus.plusonline|7
+OPERATOR|Mój Orange|pl.orange.mojeorange|7
+CODING|GitHub|com.github.android|7
+CODING|Termux|com.termux|7
+CODING|JuiceSSH|com.sonelli.juicessh|7
+TOOLS|Kalkulator|com.google.android.calculator|7
+TOOLS|Zegar|com.google.android.deskclock|7
+TOOLS|Moje pliki|com.sec.android.app.myfiles|7
+TOOLS|Pliki|com.google.android.apps.nbu.files|7
+TOOLS|Ustawienia|com.android.settings|-1
+TOOLS|Dyktafon|com.oneplus.soundrecorder|1
+TOOLS|Latarka|com.flashlight.led|7
+TOOLS|Solid Explorer|pl.solidexplorer2|7
+PERSONALIZATION|Nova Launcher|com.teslacoilsw.launcher|7
+PERSONALIZATION|Walli|com.shanga.walli|7
+PERSONALIZATION|Zedge|net.zedge.android|7
+PERSONALIZATION|KWGT|org.kustom.widget|7
+LOOSE|Google|com.google.android.googlequicksearchbox|7
+LOOSE|Sklep Play|com.android.vending|-1
+LOOSE|Lumen|com.example.lumen|7
+LOOSE|Nimbus|com.example.nimbus|6
+LOOSE|Atlas|net.example.atlas|7
+LOOSE|OnePlus Community|com.oneplus.bbs|4
+LOOSE|Lookout|com.example.watchtower|7
+LOOSE|Family Link|com.google.android.apps.kids.familylink|7

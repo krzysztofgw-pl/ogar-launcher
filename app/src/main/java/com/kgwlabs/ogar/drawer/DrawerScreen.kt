@@ -280,8 +280,8 @@ fun DrawerScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, 
                 Overlay.Organize -> OrganizeScreen(
                     state = state,
                     icons = icons,
-                    onAccept = {
-                        actions.acceptSuggestions(it)
+                    onAccept = { accepted, isFromScratch ->
+                        actions.acceptSuggestions(accepted, isFromScratch)
                         overlay = null
                     },
                     onDismiss = { overlay = null },

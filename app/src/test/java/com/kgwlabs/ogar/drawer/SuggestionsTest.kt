@@ -15,19 +15,45 @@ class SuggestionsTest {
     private val shops = listOf(app("Sklep Alfa"), app("Zakupy Beta"), app("Shop Gamma"))
 
     @Test
-    fun `name beats package and the declared category is a fallback`() {
-        assertEquals(AppCategory.FINANCE, categorize(app("Bank Testowy", "test.shop", ApplicationInfo.CATEGORY_NEWS)))
-        assertEquals(AppCategory.SHOPPING, categorize(app("Alfa", "test.shop")))
-        assertEquals(AppCategory.MEDIA, categorize(app("Alfa", "test.alfa", ApplicationInfo.CATEGORY_AUDIO)))
-        assertEquals(AppCategory.GAMES, categorize(app("Bank Tycoon", category = ApplicationInfo.CATEGORY_GAME)))
-        assertNull(categorize(app("Alfa", "com.google.android.apps.alfa")))
+    fun `the category declared by the author does not decide`() {
+        assertNull(findTopic(app("Alfa", category = ApplicationInfo.CATEGORY_PRODUCTIVITY)))
+        assertNull(findTopic(app("Alfa", category = ApplicationInfo.CATEGORY_MAPS)))
+        assertEquals(AppTopic.FINANCE, findTopic(app("Bank Testowy", category = ApplicationInfo.CATEGORY_MAPS)))
+        assertEquals(AppTopic.GAMES, findTopic(app("Bank Tycoon", category = ApplicationInfo.CATEGORY_GAME)))
     }
 
     @Test
     fun `words match whole or by a marked prefix only`() {
-        assertNull(categorize(app("Grafik")))
-        assertNull(categorize(app("Mapowanie")))
-        assertEquals(AppCategory.PARCELS, categorize(app("Paczkomaty")))
+        assertNull(findTopic(app("Grafik")))
+        assertNull(findTopic(app("Mapowanie")))
+        assertEquals(AppTopic.PARCELS, findTopic(app("Paczkomaty")))
+    }
+
+    @Test
+    fun `contradicting clues leave the app outside folders`() {
+        assertNull(findTopic(app("Bank Pizza")))
+        assertEquals(AppTopic.WEATHER, findTopic(app("Mapa nieba")))
+    }
+
+    @Test
+    fun `a small detailed topic joins the broader one`() {
+        val apps = listOf(app("Chrome"), app("Firefox"), app("Kalkulator"))
+        assertEquals(AppTopic.TOOLS, suggestFolders(arrange(apps, Layout())).single().topic)
+        val more = apps + listOf(app("Opera"), app("Zegar"), app("Latarka"))
+        assertEquals(setOf(AppTopic.TOOLS, AppTopic.BROWSERS), suggestFolders(arrange(more, Layout())).map { it.topic }.toSet())
+        // The user keeps browsers together with tools, so a separate folder is not pushed.
+        val tools = Layout(folders = listOf(Folder("t", "Narzędzia")))
+        assertEquals("t", suggestFolders(arrange(more, tools)).single().folderId)
+    }
+
+    @Test
+    fun `suggestions can be made again without losing manual settings`() {
+        val layout = Layout(folders = listOf(Folder("mine", "Moje")))
+            .withAccepted(listOf(AcceptedFolder(null, "Worek", shops)), { "bag" })
+            .withPin(shops[0], "mine")
+        val base = layout.withoutSuggestions(shops)
+        assertEquals(listOf("mine"), base.folders.map { it.id })
+        assertEquals(setOf(shops[0].id), base.pins.keys)
     }
 
     @Test

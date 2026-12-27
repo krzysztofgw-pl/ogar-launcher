@@ -2,6 +2,8 @@ package com.kgwlabs.ogar.drawer
 
 import kotlinx.serialization.Serializable
 
+private val joinedWords = Regex("(\\p{Ll})(\\p{Lu})")
+
 /** An app shown in the drawer. [id] points to one icon in one user profile. */
 data class AppEntry(
     val packageName: String,
@@ -17,6 +19,10 @@ data class AppEntry(
 
     /** Prepared once, because sorting and rules compare these texts many times. */
     val normalizedLabel: String by lazy(LazyThreadSafetyMode.PUBLICATION) { normalize(label) }
+    /** Also splits names written together, such as "ZnanyLekarz". */
+    val labelWords: Set<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        (normalizedLabel.split(' ') + normalize(label.replace(joinedWords, "$1 $2")).split(' ')).toSet()
+    }
     val packageWords: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         packageName.split('.').map(::normalize)
     }
