@@ -1,6 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ogar</string>
-    <string name="installed_version">Wersja %1$s</string>
-    <string name="foundation_ready">Podstawa działa. Następna będzie lista aplikacji z folderami.</string>
+    <string name="installed_version">Version %1$s</string>
+    <string name="search_hint">Search apps</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_results">You have no app matching “%1$s”.</string>
+    <string name="search_in_store">Search in Play Store</string>
+    <string name="more_options">More options</string>
+    <string name="most_used">Most used</string>
+    <string name="new_folder">New folder</string>
+    <string name="edit_folder">Edit folder</string>
+    <string name="add_apps">Add apps</string>
+    <string name="folder_empty">This folder is empty.</string>
+    <string name="folder_name">Name</string>
+    <string name="folder_name_taken">You already have a folder with this name.</string>
+    <string name="folder_rule">Rule: words from app names</string>
+    <string name="folder_rule_help">Separate them with commas, for example: courier, parcel. Matching apps go here on their own, new ones too. Manual settings come first.</string>
+    <string name="folder_rule_matches">Matching now: %1$s</string>
+    <string name="folder_rule_no_matches">Nothing matches now.</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="undo">Undo</string>
+    <string name="folder_deleted">Deleted folder “%1$s”</string>
+    <string name="moved_to_folder">%1$s: moved to “%2$s”</string>
+    <string name="moved_out">%1$s: no folder</string>
+    <string name="moved_automatic">%1$s: rules decide the place</string>
+    <string name="folder_apps_changed">Changed the contents of “%1$s”</string>
+    <string name="placed_manually">Place set manually</string>
+    <string name="placed_by_rule">Placed by a folder rule</string>
+    <string name="placed_nowhere">No folder, no rule matches</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="choose_folder">Folder</string>
+    <string name="no_folder">No folder</string>
+    <string name="use_rules">Remove the manual setting and let rules decide</string>
+    <string name="app_options">App options</string>
+    <string name="picker_title">Apps in “%1$s”</string>
+    <string name="picker_other_folder">Now in “%1$s”</string>
+    <string name="work_app">%1$s, work profile or second copy</string>
+    <string name="launch_failed">Could not open: %1$s</string>
+    <string name="save_failed">Could not save the layout. Check the free space on your phone.</string>
 </resources>

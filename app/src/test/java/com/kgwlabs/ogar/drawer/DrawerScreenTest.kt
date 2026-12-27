@@ -1,0 +1,192 @@
+package com.kgwlabs.ogar.drawer
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import com.kgwlabs.ogar.OgarTheme
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "pl-w411dp-h891dp-xxhdpi")
+class DrawerScreenTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val apps = listOf(
+        "Aparat", "Bank Testowy", "Budzik", "Dyktafon", "Galeria", "Gra w kropki", "Kalkulator", "Kurier Express",
+        "Latarka", "Mapa rowerowa", "Muzyka", "Notatnik", "Paczkomat Test", "Pogoda", "Przeglądarka", "Radio",
+        "Rozkład jazdy", "Szachy", "Tłumacz", "Zdrowie i bardzo długa nazwa", "Zegar", "Łamigłówki",
+    ).map { AppEntry("test.${normalize(it).replace(" ", "")}", "Main", it) }
+
+    private fun app(label: String) = apps.single { it.label == label }
+
+    private val icons = object : IconSource {
+        override fun cached(app: AppEntry): ImageBitmap {
+            val size = 168
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.color = Color.HSVToColor(floatArrayOf((app.label.hashCode() and 0xffff) % 360f, 0.55f, 0.8f))
+            Canvas(bitmap).drawCircle(size / 2f, size / 2f, size / 2f, paint)
+            return bitmap.asImageBitmap()
+        }
+        override suspend fun load(app: AppEntry) = cached(app)
+    }
+
+    private var state by mutableStateOf(DrawerState())
+    private val launched = mutableListOf<String>()
+
+    /** Behaves like the view model, without the system and without saving to disk. */
+    private val actions = object : DrawerActions {
+        private fun set(layout: Layout, message: DrawerMessage? = null) {
+            state = state.copy(layout = layout, arranged = arrange(state.apps, layout), message = message)
+        }
+        override fun launch(app: AppEntry) { launched += app.label }
+        override fun showInfo(app: AppEntry) = Unit
+        override fun uninstall(app: AppEntry) = Unit
+        override fun moveTo(app: AppEntry, folderId: String?) = set(
+            state.layout.withPin(app, folderId),
+            DrawerMessage(com.kgwlabs.ogar.R.string.moved_out, listOf(app.label), state.layout),
+        )
+        override fun useRules(app: AppEntry) = set(state.layout.withoutPin(app, state.apps))
+        override fun saveFolder(folderId: String?, name: String, ruleWords: List<String>, appToMove: AppEntry?) {
+            val folder = Folder(folderId ?: "new", name, ruleWords)
+            val layout = state.layout.withFolder(folder)
+            set(if (appToMove == null) layout else layout.withPin(appToMove, folder.id))
+        }
+        override fun deleteFolder(folder: Folder) = set(state.layout.withoutFolder(folder.id))
+        override fun setFolderApps(folder: Folder, selected: Set<String>) =
+            set(state.layout.withFolderApps(folder.id, selected, state.apps))
+        override fun undo(layout: Layout) = set(layout)
+        override fun messageShown(message: DrawerMessage) { state = state.copy(message = null) }
+    }
+
+    private fun show(usage: Map<String, Double> = emptyMap()) {
+        val layout = Layout(folders = listOf(Folder("gry", "Gry", listOf("gra", "szachy", "łamigłówki")), Folder("paczki", "Paczki", listOf("kurier", "paczkomat"))))
+        state = DrawerState(true, apps, layout, arrange(apps, layout), usage)
+        rule.setContent { OgarTheme { DrawerScreen(state, icons, actions) } }
+    }
+
+    private fun screenshot(name: String) {
+        val folder = File("build/screenshots").apply { mkdirs() }
+        // Windows above the drawer have their own roots. Each one is drawn to a separate file.
+        val roots = rule.onAllNodes(isRoot())
+        repeat(roots.fetchSemanticsNodes().size) { index ->
+            val view = (roots[index].fetchSemanticsNode().root as ViewRootForTest).view
+            val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            rule.runOnUiThread { view.draw(Canvas(image)) }
+            File(folder, "$name-$index.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Test
+    fun `drawer shows most used apps, folders and apps`() {
+        show(listOf("Aparat", "Bank Testowy", "Muzyka", "Pogoda", "Zegar").associate { app(it).id to 3.0 })
+        rule.onNodeWithText("Najczęściej używane").assertExists()
+        rule.onNodeWithText("Gry").assertExists()
+        rule.onNodeWithText("Szachy").assertDoesNotExist()
+        screenshot("drawer")
+        rule.onAllNodesWithText("Aparat").onFirst().performClick()
+        assertEquals(listOf("Aparat"), launched)
+    }
+
+    @Test
+    fun `search finds an app inside a folder and opens it from the keyboard`() {
+        show()
+        rule.onNode(hasSetTextAction()).performTextInput("lamig")
+        rule.onNodeWithText("Łamigłówki").assertExists()
+        rule.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(listOf("Łamigłówki"), launched)
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `other languages fall back to English`() {
+        show()
+        rule.onNodeWithText("Search apps").assertExists()
+    }
+
+    @Test
+    fun `no results lead to the store`() {
+        show()
+        rule.onNode(hasSetTextAction()).performTextInput("qqq")
+        rule.onNodeWithText("Szukaj w Sklepie Play").assertExists()
+    }
+
+    @Test
+    fun `folder opens and closes with back`() {
+        show()
+        rule.onNodeWithText("Gry").performClick()
+        rule.onNodeWithText("Szachy").assertExists()
+        screenshot("folder")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithText("Szachy").assertDoesNotExist()
+    }
+
+    @Test
+    fun `long press moves an app and undo restores it`() {
+        show()
+        rule.onNodeWithText("Budzik").performTouchInput { longClick() }
+        screenshot("options")
+        rule.onAllNodesWithText("Gry").onLast().performClick()
+        rule.waitForIdle()
+        assertEquals("gry", state.arranged.placements[app("Budzik").id]?.folderId)
+        rule.onNodeWithText("Cofnij").performClick()
+        rule.waitForIdle()
+        assertEquals(null, state.arranged.placements[app("Budzik").id]?.folderId)
+    }
+
+    @Test
+    fun `new folder with a rule collects matching apps`() {
+        show()
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Nowy folder").performClick()
+        rule.onNodeWithText("Nazwa").performTextInput("Dojazdy")
+        rule.onNodeWithText("Reguła: słowa z nazw aplikacji").performTextInput("mapa, rozkład")
+        rule.onNodeWithText("Teraz pasują: Mapa rowerowa, Rozkład jazdy").assertExists()
+        screenshot("rule")
+        rule.onNodeWithText("Zapisz").performClick()
+        assertEquals("new", state.arranged.placements[app("Mapa rowerowa").id]?.folderId)
+    }
+
+    @Test
+    fun `many apps can be added at once`() {
+        show()
+        rule.onNodeWithText("Gry").performClick()
+        rule.onNodeWithContentDescription("Dodaj aplikacje").performClick()
+        rule.onNodeWithText("Aplikacje w folderze „Gry”").assertExists()
+        rule.onAllNodesWithText("Aparat").onLast().performClick()
+        rule.onAllNodesWithText("Budzik").onLast().performClick()
+        screenshot("picker")
+        rule.onNodeWithText("Zapisz").performClick()
+        assertEquals(setOf(app("Aparat").id, app("Budzik").id), state.layout.pins.keys)
+    }
+}

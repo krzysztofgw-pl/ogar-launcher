@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ogar</string>
+    <string name="installed_version">Wersja %1$s</string>
+    <string name="search_hint">Szukaj aplikacji</string>
+    <string name="clear_search">Wyczyść wyszukiwanie</string>
+    <string name="no_results">Nie masz aplikacji pasującej do „%1$s”.</string>
+    <string name="search_in_store">Szukaj w Sklepie Play</string>
+    <string name="more_options">Więcej opcji</string>
+    <string name="most_used">Najczęściej używane</string>
+    <string name="new_folder">Nowy folder</string>
+    <string name="edit_folder">Zmień folder</string>
+    <string name="add_apps">Dodaj aplikacje</string>
+    <string name="folder_empty">Folder jest pusty.</string>
+    <string name="folder_name">Nazwa</string>
+    <string name="folder_name_taken">Masz już folder o tej nazwie.</string>
+    <string name="folder_rule">Reguła: słowa z nazw aplikacji</string>
+    <string name="folder_rule_help">Oddziel je przecinkami, na przykład: kurier, paczka. Pasujące aplikacje trafią tu same, także nowe. Ręczne ustawienia mają pierwszeństwo.</string>
+    <string name="folder_rule_matches">Teraz pasują: %1$s</string>
+    <string name="folder_rule_no_matches">Teraz nic nie pasuje.</string>
+    <string name="save">Zapisz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="delete_folder">Usuń folder</string>
+    <string name="undo">Cofnij</string>
+    <string name="folder_deleted">Usunięto folder „%1$s”</string>
+    <string name="moved_to_folder">%1$s: przeniesiono do „%2$s”</string>
+    <string name="moved_out">%1$s: bez folderu</string>
+    <string name="moved_automatic">%1$s: miejsce wybiera reguła</string>
+    <string name="folder_apps_changed">Zmieniono zawartość folderu „%1$s”</string>
+    <string name="placed_manually">Miejsce ustawione ręcznie</string>
+    <string name="placed_by_rule">Miejsce wybrała reguła folderu</string>
+    <string name="placed_nowhere">Bez folderu, żadna reguła nie pasuje</string>
+    <string name="app_info">O aplikacji</string>
+    <string name="uninstall">Odinstaluj</string>
+    <string name="choose_folder">Folder</string>
+    <string name="no_folder">Bez folderu</string>
+    <string name="use_rules">Zdejmij ręczne ustawienie, niech decydują reguły</string>
+    <string name="app_options">Opcje aplikacji</string>
+    <string name="picker_title">Aplikacje w folderze „%1$s”</string>
+    <string name="picker_other_folder">Teraz w folderze „%1$s”</string>
+    <string name="work_app">%1$s, profil służbowy lub druga kopia</string>
+    <string name="launch_failed">Nie udało się otworzyć: %1$s</string>
+    <string name="save_failed">Nie udało się zapisać układu. Sprawdź wolne miejsce w telefonie.</string>
+</resources>

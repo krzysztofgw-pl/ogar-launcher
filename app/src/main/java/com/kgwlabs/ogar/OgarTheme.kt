@@ -7,7 +7,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-/** Kolory biorą się z tapety użytkownika (Material You). */
+/** Colors come from the user's wallpaper (Material You). */
 @Composable
 fun OgarTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current

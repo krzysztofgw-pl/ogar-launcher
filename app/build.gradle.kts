@@ -1,9 +1,10 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
-// Telefon przyjmuje aktualizację tylko z wyższym numerem niż zainstalowany.
+// A phone accepts an update only if its number is higher than the installed one.
 val buildNumber = providers.environmentVariable("OGAR_BUILD_NUMBER").map(String::toInt).orElse(1)
 
 val devKeystore: String? = providers.environmentVariable("OGAR_DEV_KEYSTORE").orNull?.ifBlank { null }
@@ -20,11 +21,11 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = buildNumber.get()
-        versionName = "0.0.${buildNumber.get()}"
+        versionName = "0.1.${buildNumber.get()}"
     }
 
     signingConfigs {
-        // Wspólny klucz wersji testowych leży poza repozytorium. Bez niego Gradle użyje lokalnego klucza debug.
+        // The shared test key lives outside the repository. Without it Gradle uses the local debug key.
         if (devKeystore != null && devKeystorePassword != null) {
             create("dev") {
                 storeFile = file(devKeystore)
@@ -37,7 +38,7 @@ android {
 
     buildTypes {
         debug {
-            // Osobny identyfikator: wersja testowa działa obok wersji ze Sklepu Play.
+            // A separate ID lets the test version run next to the Play Store version.
             applicationIdSuffix = ".dev"
             signingConfigs.findByName("dev")?.let { signingConfig = it }
         }
@@ -46,11 +47,30 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        // The version handed over for testing on phones: small and as smooth as a release,
+        // but with the ID and key of the test version, so it installs as its update.
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".dev"
+            signingConfig = signingConfigs.findByName("dev") ?: signingConfigs.getByName("debug")
+        }
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    androidResources {
+        // Lists the available languages in the system's per-app language settings.
+        generateLocaleConfig = true
+        // Without this, library texts would show up in languages the app itself does not have.
+        localeFilters += listOf("en", "pl")
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     lint {
@@ -64,4 +84,13 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
