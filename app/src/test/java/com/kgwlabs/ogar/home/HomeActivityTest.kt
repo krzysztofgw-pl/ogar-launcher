@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kgwlabs.ogar.OgarApp
 import com.kgwlabs.ogar.R
+import com.kgwlabs.ogar.drawer.HomeSearch
 import com.kgwlabs.ogar.drawer.HomeSettings
 import com.kgwlabs.ogar.drawer.Settings
 import com.kgwlabs.ogar.drawer.SwipeDown
@@ -156,6 +158,22 @@ class HomeActivityTest {
 
         compose.runOnUiThread { app.drawer.undo(app.drawer.state.value.message!!.undo!!) }
         waitFor { placed !in app.home.state.value.layout.icons }
+    }
+
+    @Test
+    fun `the search bar opens Google or the search of Ogar`() {
+        val drawer = (compose.activity.application as OgarApp).drawer
+        compose.waitUntil(5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            drawer.state.value.isLoaded
+        }
+        compose.onNodeWithText("Search with Google").performClick()
+        val opened = shadowOf(compose.activity).nextStartedActivity
+        assertEquals("com.google.android.googlequicksearchbox", opened.`package`)
+
+        compose.runOnUiThread { drawer.setSettings(Settings(home = HomeSettings(search = HomeSearch.OGAR))) }
+        compose.onNode(hasText("Search apps") and hasSetTextAction().not()).performClick()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused()
     }
 
     @Test

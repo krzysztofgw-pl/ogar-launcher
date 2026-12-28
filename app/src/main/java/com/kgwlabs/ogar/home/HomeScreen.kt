@@ -117,7 +117,7 @@ class HomeApps(
 private enum class Picking { WIDGET, ICONS }
 
 /**
- * Pages with widgets and icons, and the dock below them. [widgetContent] draws one widget and
+ * Pages with widgets and icons, with the search bar and the dock below them. [widgetContent] draws one widget and
  * reports a finger held on it. [onPlainChange] hears false while something covers the pages or they are arranged.
  */
 @Composable
@@ -129,6 +129,7 @@ fun HomeScreen(
     onPlainChange: (Boolean) -> Unit = {},
     onAdd: (WidgetChoice, page: Int) -> Unit,
     onOpenDrawer: () -> Unit,
+    onSearch: () -> Unit,
     canReconfigure: (id: Int) -> Boolean,
     onReconfigure: (id: Int) -> Unit,
     preview: suspend (WidgetChoice, maxSizePx: Int) -> ImageBitmap?,
@@ -208,6 +209,12 @@ fun HomeScreen(
                         }
                         OnWallpaper(apps.isWallpaperDark) {
                             if (!isEditing) PageRow(pager.currentPage, onOpenDrawer)
+                            HomeSearchBar(
+                                search = apps.state.settings.home.search,
+                                isEditing = isEditing,
+                                onOpen = onSearch,
+                                onHold = { isEditing = true },
+                            )
                             Dock(
                                 layout = layout,
                                 apps = apps,

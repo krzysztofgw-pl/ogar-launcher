@@ -36,6 +36,7 @@ import com.kgwlabs.ogar.drawer.AppEntry
 import com.kgwlabs.ogar.drawer.DrawerActions
 import com.kgwlabs.ogar.drawer.DrawerScreen
 import com.kgwlabs.ogar.drawer.DrawerViewModel
+import com.kgwlabs.ogar.drawer.HomeSearch
 import com.kgwlabs.ogar.drawer.Overlay
 import com.kgwlabs.ogar.drawer.SwipeDown
 import com.kgwlabs.ogar.drawer.isDark
@@ -95,21 +96,23 @@ class HomeActivity : ComponentActivity() {
                     overlay.value = screen
                     slide.animateTo(scope, true)
                 }
+                val searchInDrawer = {
+                    slide.animateTo(scope, true)
+                    scope.launch {
+                        // The field can take the focus once the drawer is on the screen.
+                        snapshotFlow { slide.value }.first { it > 0f }
+                        withFrameNanos { }
+                        searchFocus.requestFocus()
+                    }
+                    Unit
+                }
                 HomeShell(
                     slide = slide,
                     homePress = homePress,
                     canSwipe = { isPlain && !home.widgets.isTouchInList },
                     onSwipeDown = when (drawerState.settings.home.swipeDown) {
                         SwipeDown.NOTIFICATIONS -> ({ showNotifications(this) })
-                        SwipeDown.SEARCH -> ({
-                            slide.animateTo(scope, true)
-                            scope.launch {
-                                // The field can take the focus once the drawer is on the screen.
-                                snapshotFlow { slide.value }.first { it > 0f }
-                                withFrameNanos { }
-                                searchFocus.requestFocus()
-                            }
-                        })
+                        SwipeDown.SEARCH -> searchInDrawer
                         SwipeDown.NOTHING -> null
                     },
                     home = { onOpenDrawer ->
@@ -129,6 +132,9 @@ class HomeActivity : ComponentActivity() {
                             homePress = homePress,
                             onAdd = { choice, page -> choice.info?.let { add(it, page) } },
                             onOpenDrawer = onOpenDrawer,
+                            onSearch = {
+                                if (drawerState.settings.home.search == HomeSearch.OGAR) searchInDrawer() else openGoogleSearch(this)
+                            },
                             canReconfigure = { id -> home.widgets.info(id)?.let(home.widgets::canReconfigure) == true },
                             onReconfigure = ::reconfigure,
                             preview = home.widgets::preview,
