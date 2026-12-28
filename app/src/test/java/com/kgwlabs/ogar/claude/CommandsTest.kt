@@ -4,9 +4,12 @@ import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import com.kgwlabs.ogar.drawer.AppEntry
+import com.kgwlabs.ogar.drawer.ColorMode
 import com.kgwlabs.ogar.drawer.Folder
 import com.kgwlabs.ogar.drawer.FolderContents
 import com.kgwlabs.ogar.drawer.JsonStore
+import com.kgwlabs.ogar.drawer.LookSettings
+import com.kgwlabs.ogar.drawer.Settings
 import com.kgwlabs.ogar.drawer.packageKey
 import java.io.File
 import java.time.LocalDate
@@ -182,5 +185,21 @@ class CommandsTest {
         assertTrue("Dentist" in sent[1].text)
         assertEquals(2, state.record.log.size)
         assertEquals(2_000L, state.spentNanos)
+    }
+
+    @Test
+    fun `the look goes with the command and only sensible changes come back`() {
+        fun look(percent: Int, mode: String) =
+            """{"kind":"change_look","apps":[],"text":"$mode","place":"","start":"","end":"","seconds":0,"percent":$percent}"""
+        assertEquals(
+            listOf(CommandAction.ChangeLook(40, null), CommandAction.ChangeLook(null, ColorMode.DARK)),
+            read(look(40, ""), look(-1, "dark"), look(140, ""), look(-1, "PINK")),
+        )
+        val sent = command.copy(look = LookPart(0, ColorMode.SYSTEM, 45)).request.text
+        assertTrue("Look: 0% of the wallpaper shows through, mode SYSTEM, labels stay readable up to 45%" in sent)
+
+        val automatic = Settings(look = LookSettings(isBackgroundAutomatic = true))
+        assertEquals(LookSettings(backgroundPercent = 60), automatic.withLook(40, null).look)
+        assertEquals(LookSettings(ColorMode.DARK, isBackgroundAutomatic = true), automatic.withLook(null, ColorMode.DARK).look)
     }
 }

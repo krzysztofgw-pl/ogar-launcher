@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,7 +55,15 @@ private const val BACKUP_FILE = "ogar-backup.json"
 
 /** Changes apply at once. The icons and the background show the result. */
 @Composable
-fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions, onClaude: () -> Unit, onDismiss: () -> Unit) {
+fun SettingsScreen(
+    state: DrawerState,
+    icons: IconSource,
+    actions: DrawerActions,
+    onClaude: () -> Unit,
+    /** Asks Claude to do what the text says. */
+    onAsk: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val settings = state.settings
     val preview = remember(state.apps, state.usage, settings.grid.columns) {
         val columns = settings.grid.columns
@@ -76,7 +85,7 @@ fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions
                 for (app in preview) AppTile(app, icons, state.iconEpoch, {}, {}, Modifier.weight(1f))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                LookSection(state, actions)
+                LookSection(state, actions, onAsk)
                 HomeAppSection(settings, actions)
                 DotsSection()
                 GridSection(settings, actions)
@@ -98,18 +107,22 @@ fun SettingsScreen(state: DrawerState, icons: IconSource, actions: DrawerActions
     }
 }
 
+@get:StringRes
+val ColorMode.label: Int
+    get() = when (this) {
+        ColorMode.SYSTEM -> R.string.color_mode_system
+        ColorMode.LIGHT -> R.string.color_mode_light
+        ColorMode.DARK -> R.string.color_mode_dark
+    }
+
 @Composable
-private fun LookSection(state: DrawerState, actions: DrawerActions) {
+private fun LookSection(state: DrawerState, actions: DrawerActions, onAsk: (String) -> Unit) {
     val look = state.settings.look
     fun set(value: LookSettings) = actions.setSettings(state.settings.copy(look = value))
 
     SectionTitle(R.string.look)
     Choices(
-        options = listOf(
-            ColorMode.SYSTEM to stringResource(R.string.color_mode_system),
-            ColorMode.LIGHT to stringResource(R.string.color_mode_light),
-            ColorMode.DARK to stringResource(R.string.color_mode_dark),
-        ),
+        options = ColorMode.entries.map { it to stringResource(it.label) },
         selected = look.colorMode,
         onSelect = { set(look.copy(colorMode = it)) },
     )
@@ -128,6 +141,12 @@ private fun LookSection(state: DrawerState, actions: DrawerActions) {
         set(look.copy(isBackgroundAutomatic = it, backgroundPercent = 100 - visiblePercent))
     }
     Help(R.string.wallpaper_automatic_help)
+    if (state.claude.hasKey) {
+        val question = stringResource(R.string.look_question)
+        TextButton(onClick = { onAsk(question) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+            Text(stringResource(R.string.look_ask))
+        }
+    }
 }
 
 @Composable

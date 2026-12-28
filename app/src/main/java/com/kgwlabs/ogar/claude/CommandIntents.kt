@@ -14,7 +14,7 @@ import java.time.ZoneId
 
 /** Null for actions that Ogar does by itself. */
 internal fun CommandAction.toIntent(): Intent? = when (this) {
-    is CommandAction.OpenApp, is CommandAction.MoveApps -> null
+    is CommandAction.OpenApp, is CommandAction.MoveApps, is CommandAction.ChangeLook -> null
     is CommandAction.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
         .putExtra(AlarmClock.EXTRA_HOUR, time.hour)
         .putExtra(AlarmClock.EXTRA_MINUTES, time.minute)

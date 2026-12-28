@@ -17,7 +17,7 @@ Ogar can suggest folders for apps that have no place yet. You see the whole plan
 
 You can also ask Claude to sort the apps, with your own API key. Before every sorting Ogar shows what will be sent, lets you hold back any app, and gives the highest cost. A monthly limit stops requests that could go over it, and a log keeps the exact text of the last 20. The key is encrypted with the Android Keystore.
 
-Claude also takes commands typed in the app search, such as "wake me up at 6:30", "open the app for parcels" or "move these games to a folder". It can open apps, set alarms and timers, show places on the map, search the web, and prepare calendar events, messages and folder changes for you to confirm. It can also answer questions about your calendar, if you turn on chosen calendars in the Claude settings. The first command asks for consent to what is sent with every command.
+Claude also takes commands typed in the app search, such as "wake me up at 6:30", "open the app for parcels" or "move these games to a folder". It can open apps, set alarms and timers, show places on the map, search the web, suggest how much of the wallpaper shows through, and prepare calendar events, messages and folder changes for you to confirm. It can also answer questions about your calendar, if you turn on chosen calendars in the Claude settings. The first command asks for consent to what is sent with every command.
 
 The layout and launch counts stay on the phone. Ogar uses the internet only for the requests to Claude that you start.
 

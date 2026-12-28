@@ -1,6 +1,7 @@
 package com.kgwlabs.ogar.claude
 
 import com.kgwlabs.ogar.drawer.AppEntry
+import com.kgwlabs.ogar.drawer.ColorMode
 import com.kgwlabs.ogar.drawer.Folder
 import com.kgwlabs.ogar.drawer.FolderContents
 import com.kgwlabs.ogar.drawer.normalize
@@ -60,6 +61,11 @@ sealed interface CommandAction {
     data class MoveApps(val apps: List<AppEntry>, val folder: Folder?, val name: String) : CommandAction {
         override val runsAtOnce get() = false
     }
+
+    /** What is null stays as it is. */
+    data class ChangeLook(val visiblePercent: Int?, val colorMode: ColorMode?) : CommandAction {
+        override val runsAtOnce get() = false
+    }
 }
 
 /** Days of the calendar that Claude needs before it can answer. */
@@ -69,6 +75,15 @@ data class CommandAnswer(val text: String, val actions: List<CommandAction>, val
 
 /** What the phone found in the calendar for Claude. */
 data class CalendarPart(val days: CalendarDays, val events: List<CalendarEvent>)
+
+/** How the drawer looks now, so that Claude can suggest something else. */
+data class LookPart(
+    /** How much of the wallpaper shows through, from 0 to 100. */
+    val visiblePercent: Int,
+    val colorMode: ColorMode,
+    /** The highest visibility that keeps labels readable. Null when the wallpaper colors are unknown. */
+    val readablePercent: Int?,
+)
 
 /** One sentence from the user, with the apps and folders it can be about. */
 data class Command(
@@ -80,6 +95,7 @@ data class Command(
     /** The user has chosen at least one calendar that Claude may see. */
     val canSeeCalendar: Boolean = false,
     val calendar: CalendarPart? = null,
+    val look: LookPart? = null,
 ) {
     val request: ClaudeRequest by lazy(LazyThreadSafetyMode.PUBLICATION) { commandRequest(this) }
 }
@@ -94,8 +110,9 @@ private val actionSchema = mapOf(
         "start" to mapOf("type" to "string"),
         "end" to mapOf("type" to "string"),
         "seconds" to mapOf("type" to "integer"),
+        "percent" to mapOf("type" to "integer"),
     ),
-    "required" to listOf("kind", "apps", "text", "place", "start", "end", "seconds"),
+    "required" to listOf("kind", "apps", "text", "place", "start", "end", "seconds", "percent"),
     "additionalProperties" to false,
 )
 
@@ -110,7 +127,7 @@ private val commandSchema = mapOf(
 )
 
 @Suppress("EnumEntryName")
-private enum class Kind { open_app, alarm, timer, navigate, search_web, add_event, write_message, move_apps, read_calendar }
+private enum class Kind { open_app, alarm, timer, navigate, search_web, add_event, write_message, move_apps, change_look, read_calendar }
 
 private fun commandRequest(command: Command): ClaudeRequest {
     val calendarRule = when {
@@ -131,6 +148,7 @@ private fun commandRequest(command: Command): ClaudeRequest {
         - add_event: text is the title, start and end as YYYY-MM-DDTHH:MM, end may be "", place may be "".
         - write_message: text is the finished message. The user chooses the person.
         - move_apps: apps, text is the name of the folder. Repeat the name of an existing folder exactly, or give a new one.
+        - change_look: percent is how much of the wallpaper shows through the app list, 0 to 100, or -1 for no change. text is LIGHT, DARK, SYSTEM or "" for no change. Keep percent at or below the readable limit, unless the user names a number.
 
         Rules:
         - Take only actions the user asked for. Most commands need one. A question may need none.
@@ -150,6 +168,11 @@ private fun commandRequest(command: Command): ClaudeRequest {
         appendLine("Apps:")
         command.apps.forEachIndexed { index, app -> appendLine("${index + 1}. ${app.label.oneLine()} (${app.packageName})") }
         appendLine()
+        command.look?.let {
+            append("Look: ${it.visiblePercent}% of the wallpaper shows through, mode ${it.colorMode}")
+            appendLine(it.readablePercent?.let { limit -> ", labels stay readable up to $limit%" }.orEmpty())
+            appendLine()
+        }
         command.calendar?.let { (days, events) ->
             appendLine("Calendar from ${days.first} to ${days.last}:")
             if (events.isEmpty()) appendLine("no events")
@@ -183,6 +206,7 @@ private data class RawAction(
     val start: String,
     val end: String,
     val seconds: Int,
+    val percent: Int = -1,
 )
 
 /** Null when the text is not an answer. Actions that make no sense are left out. */
@@ -219,6 +243,10 @@ private fun RawAction.checked(command: Command): CommandAction? {
             val to = parseOrNull { LocalDateTime.parse(end) }?.takeIf { it > from }
             CommandAction.AddEvent(words, from, to, place.trim())
         }
+        Kind.change_look -> CommandAction.ChangeLook(
+            visiblePercent = percent.takeIf { it in 0..100 },
+            colorMode = ColorMode.entries.find { it.name == words.uppercase(Locale.ROOT) },
+        ).takeIf { it.visiblePercent != null || it.colorMode != null }
         Kind.read_calendar -> null
         Kind.move_apps -> {
             if (chosen.isEmpty() || words.isEmpty()) return null
@@ -243,4 +271,5 @@ fun commandOf(
     language: String,
     now: ZonedDateTime = ZonedDateTime.now(),
     canSeeCalendar: Boolean = false,
-) = Command(text, apps.filter { it.packageKey !in excluded }, folders, language, now, canSeeCalendar)
+    look: LookPart? = null,
+) = Command(text, apps.filter { it.packageKey !in excluded }, folders, language, now, canSeeCalendar, look = look)

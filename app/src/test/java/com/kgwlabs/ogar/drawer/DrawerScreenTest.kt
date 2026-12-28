@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.kgwlabs.ogar.OgarTheme
 import com.kgwlabs.ogar.claude.ClaudeActions
 import com.kgwlabs.ogar.claude.ClaudePlan
+import com.kgwlabs.ogar.claude.ClaudeRecord
 import com.kgwlabs.ogar.claude.ClaudeState
 import com.kgwlabs.ogar.claude.ClaudeWork
 import com.kgwlabs.ogar.claude.Command
@@ -107,6 +108,10 @@ class DrawerScreenTest {
             }
             override fun allowCommands(areAllowed: Boolean) = update { it.copy(record = it.record.copy(areCommandsAllowed = areAllowed)) }
             override fun ask(command: Command) {
+                if (command.text.startsWith("Dobierz")) {
+                    val look = """{"reply":"Tapeta będzie widoczna w 30%.","actions":[{"kind":"change_look","apps":[],"text":"","place":"","start":"","end":"","seconds":0,"percent":30}]}"""
+                    return update { it.copy(command = CommandWork.Answered(readCommandAnswer(look, command)!!)) }
+                }
                 val numbers = listOf("Gra w kropki", "Muzyka").map { label -> command.apps.indexOfFirst { it.label == label } + 1 }
                 val json = """{"reply":"Przeniosę dwie aplikacje.","actions":[{"kind":"move_apps","apps":$numbers,"text":"Rozrywka","place":"","start":"","end":"","seconds":0}]}"""
                 update { it.copy(command = CommandWork.Answered(readCommandAnswer(json, command)!!)) }
@@ -189,6 +194,20 @@ class DrawerScreenTest {
         rule.onNodeWithText("Rozrywka").assertExists()
         assertEquals(2, state.arranged.folders.single { it.folder.name == "Rozrywka" }.apps.size)
         assertEquals(true, state.claude.record.areCommandsAllowed)
+    }
+
+    @Test
+    fun `Claude suggests the look and a tap applies it`() {
+        show()
+        state = state.copy(claude = ClaudeState(hasKey = true, record = ClaudeRecord(areCommandsAllowed = true)))
+        rule.onNodeWithContentDescription("Więcej opcji").performClick()
+        rule.onNodeWithText("Ustawienia").performClick()
+        rule.onNodeWithText("Poproś Claude o propozycję").performScrollTo().performClick()
+        rule.onNodeWithText("Tapeta będzie widoczna w 30%.").assertExists()
+        assertEquals(100, state.settings.look.backgroundPercent)
+        screenshot("command-look")
+        rule.onNodeWithText("Widoczność tapety: 30%").performClick()
+        assertEquals(70, state.settings.look.backgroundPercent)
     }
 
     @Test
