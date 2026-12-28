@@ -69,6 +69,15 @@ data class Settings(
     val look: LookSettings = LookSettings(),
     val home: HomeSettings = HomeSettings(),
 ) {
+    /** A chosen visibility turns off the automatic one, just like the slider. What is null stays as it is. */
+    fun withLook(visiblePercent: Int?, colorMode: ColorMode?) = copy(
+        look = look.copy(
+            colorMode = colorMode ?: look.colorMode,
+            backgroundPercent = visiblePercent?.let { 100 - it } ?: look.backgroundPercent,
+            isBackgroundAutomatic = look.isBackgroundAutomatic && visiblePercent == null,
+        ),
+    )
+
     /** A backup can be edited by hand, so numbers are brought back to what the screen can show. */
     fun sanitized() = copy(
         grid = GridSettings(

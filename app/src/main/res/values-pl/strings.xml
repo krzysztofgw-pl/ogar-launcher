@@ -87,6 +87,8 @@
     <string name="labels_one_line">Jeden wiersz</string>
     <string name="labels_two_lines">Dwa wiersze</string>
     <string name="app_list">Lista aplikacji</string>
+    <string name="look_ask">Poproś Claude o propozycję</string>
+    <string name="look_question">Dobierz widoczność tapety pod listą aplikacji</string>
     <string name="search_on_top">Wyszukiwarka na górze</string>
     <string name="folders_first">Foldery przed aplikacjami</string>
     <string name="folder_preview_nine">Dziewięć ikon w podglądzie folderu</string>
@@ -227,9 +229,9 @@
     <string name="has_notification">ma powiadomienie</string>
     <string name="ask_claude">Zapytaj Claude: %1$s</string>
     <string name="commands">Polecenia</string>
-    <string name="commands_help">Wpisz w wyszukiwarce aplikacji, czego potrzebujesz, i dotknij „Zapytaj Claude”. Na przykład: obudź mnie o 6:30, otwórz aplikację do paczek, przenieś szachy do folderu Gry.</string>
+    <string name="commands_help">Wpisz w wyszukiwarce aplikacji, czego potrzebujesz, i dotknij „Zapytaj Claude”. Na przykład: obudź mnie o 6:30, otwórz aplikację do paczek, przenieś szachy do folderu Gry, pokaż więcej tapety.</string>
     <string name="commands_allowed">Wysyłaj polecenia bez pytania</string>
-    <string name="command_consent">Z każdym poleceniem do Anthropic, twórcy Claude, trafią: treść polecenia, data i godzina, nazwy i identyfikatory aplikacji oraz nazwy folderów. Bez aplikacji ukrytych i tych, które wykluczysz przy układaniu folderów. Zgodę cofniesz w ustawieniach Claude, a tamtejszy dziennik pokazuje wszystko, co wysłano.</string>
+    <string name="command_consent">Z każdym poleceniem do Anthropic, twórcy Claude, trafią: treść polecenia, data i godzina, nazwy i identyfikatory aplikacji, nazwy folderów oraz wygląd listy aplikacji. Bez aplikacji ukrytych i tych, które wykluczysz przy układaniu folderów. Zgodę cofniesz w ustawieniach Claude, a tamtejszy dziennik pokazuje wszystko, co wysłano.</string>
     <string name="command_agree">Zgadzam się, wyślij</string>
     <string name="command_no_app">Żadna aplikacja na tym telefonie tego nie potrafi.</string>
     <string name="try_again">Spróbuj ponownie</string>

@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -35,8 +36,12 @@ import androidx.compose.ui.unit.dp
 import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.drawer.DrawerState
 import com.kgwlabs.ogar.drawer.Help
+import com.kgwlabs.ogar.drawer.backgroundOpacity
+import com.kgwlabs.ogar.drawer.label
+import com.kgwlabs.ogar.drawer.suggestBackgroundPercent
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 
 /**
  * One command and Claude's answer. Before the first one the user agrees to what is sent with every command.
@@ -52,10 +57,12 @@ fun CommandScreen(
     onDismiss: () -> Unit,
 ) {
     val language = stringResource(R.string.claude_language)
+    val look = lookOf(state)
     val command = remember(text) {
         commandOf(
             text, state.apps, state.arranged.folders, state.claude.record.excluded, language,
             canSeeCalendar = state.claude.record.calendarIds.isNotEmpty(),
+            look = look,
         )
     }
     val context = LocalContext.current
@@ -125,6 +132,17 @@ fun CommandScreen(
 }
 
 @Composable
+private fun lookOf(state: DrawerState): LookPart {
+    val colors = MaterialTheme.colorScheme
+    val covered = suggestBackgroundPercent(colors.surface.toArgb(), colors.onSurface.toArgb(), state.wallpaperColors)
+    return LookPart(
+        visiblePercent = 100 - (backgroundOpacity(state) * 100).roundToInt(),
+        colorMode = state.settings.look.colorMode,
+        readablePercent = (100 - covered).takeIf { state.wallpaperColors.isNotEmpty() },
+    )
+}
+
+@Composable
 private fun Consent(command: Command) {
     var isTextVisible by remember { mutableStateOf(false) }
     Help(R.string.command_consent)
@@ -173,5 +191,9 @@ private fun labelOf(action: CommandAction): String {
             action.name,
             action.apps.joinToString { it.label },
         )
+        is CommandAction.ChangeLook -> listOfNotNull(
+            action.visiblePercent?.let { stringResource(R.string.wallpaper_visibility, it) },
+            action.colorMode?.let { stringResource(it.label) },
+        ).joinToString()
     }
 }

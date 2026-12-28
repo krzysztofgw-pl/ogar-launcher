@@ -87,6 +87,8 @@
     <string name="labels_one_line">One line</string>
     <string name="labels_two_lines">Two lines</string>
     <string name="app_list">App list</string>
+    <string name="look_ask">Ask Claude for a suggestion</string>
+    <string name="look_question">Choose how much of the wallpaper should show through the app list</string>
     <string name="search_on_top">Search at the top</string>
     <string name="folders_first">Folders before apps</string>
     <string name="folder_preview_nine">Nine icons in a folder preview</string>
@@ -227,9 +229,9 @@
     <string name="has_notification">has a notification</string>
     <string name="ask_claude">Ask Claude: %1$s</string>
     <string name="commands">Commands</string>
-    <string name="commands_help">Type what you need in the app search and tap Ask Claude. For example: wake me up at 6:30, open the app for parcels, move these games to a folder.</string>
+    <string name="commands_help">Type what you need in the app search and tap Ask Claude. For example: wake me up at 6:30, open the app for parcels, move these games to a folder, show more of the wallpaper.</string>
     <string name="commands_allowed">Send commands without asking</string>
-    <string name="command_consent">With every command Ogar sends to Anthropic, the maker of Claude: the command, the date and time, the names and identifiers of your apps, and the names of your folders. Apps you held back while sorting and hidden apps are left out. You can take this consent back in the Claude settings, and the log there shows everything that was sent.</string>
+    <string name="command_consent">With every command Ogar sends to Anthropic, the maker of Claude: the command, the date and time, the names and identifiers of your apps, the names of your folders, and the look of the app list. Apps you held back while sorting and hidden apps are left out. You can take this consent back in the Claude settings, and the log there shows everything that was sent.</string>
     <string name="command_agree">Agree and send</string>
     <string name="command_no_app">No app on this phone can do it.</string>
     <string name="try_again">Try again</string>

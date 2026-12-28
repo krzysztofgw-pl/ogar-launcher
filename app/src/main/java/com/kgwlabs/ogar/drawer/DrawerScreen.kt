@@ -172,6 +172,7 @@ fun DrawerScreen(
                     icons = icons,
                     actions = actions,
                     onClaude = { overlay = Overlay.Claude(Overlay.Settings) },
+                    onAsk = { overlay = Overlay.Command(it) },
                     onDismiss = { overlay = null },
                 )
                 return@Box
@@ -350,6 +351,7 @@ fun DrawerScreen(
                         when (action) {
                             is CommandAction.OpenApp -> actions.launch(action.app)
                             is CommandAction.MoveApps -> actions.moveAll(action.apps, action.folder?.id, action.name)
+                            is CommandAction.ChangeLook -> actions.setSettings(state.settings.withLook(action.visiblePercent, action.colorMode))
                             else -> Unit
                         }
                     },
