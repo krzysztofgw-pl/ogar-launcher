@@ -218,6 +218,11 @@
     <string name="app_hidden">Ukryto: %1$s</string>
     <string name="hidden_apps">Ukryte aplikacje</string>
     <string name="hidden_apps_help">Żeby ukryć aplikację, przytrzymaj ją na liście i wybierz „Ukryj”. Zniknie też z folderów i z wyszukiwania.</string>
+    <string name="home_search">Pasek wyszukiwania nad dockiem</string>
+    <string name="home_search_google">Google</string>
+    <string name="home_search_ogar">Aplikacje i Claude</string>
+    <string name="home_search_hidden">Brak</string>
+    <string name="search_google">Szukaj w Google</string>
     <string name="swipe_down">Przesunięcie palcem w dół na ekranie głównym</string>
     <string name="swipe_down_notifications">Powiadomienia</string>
     <string name="swipe_down_search">Szukanie</string>

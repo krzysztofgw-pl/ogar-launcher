@@ -277,6 +277,20 @@ private fun HomeAppSection(settings: Settings, actions: DrawerActions) {
         selected = settings.home.swipeDown,
         onSelect = { actions.setSettings(settings.copy(home = settings.home.copy(swipeDown = it))) },
     )
+    Text(
+        text = stringResource(R.string.home_search),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+    )
+    Choices(
+        options = listOf(
+            HomeSearch.GOOGLE to stringResource(R.string.home_search_google),
+            HomeSearch.OGAR to stringResource(R.string.home_search_ogar),
+            HomeSearch.HIDDEN to stringResource(R.string.home_search_hidden),
+        ),
+        selected = settings.home.search,
+        onSelect = { actions.setSettings(settings.copy(home = settings.home.copy(search = it))) },
+    )
 }
 
 /** Only the user can give access to notifications, on a screen of the system. */

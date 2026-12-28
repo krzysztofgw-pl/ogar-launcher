@@ -57,8 +57,14 @@ data class LookSettings(
 
 enum class SwipeDown { NOTIFICATIONS, SEARCH, NOTHING }
 
+/** What the search bar above the dock opens. */
+enum class HomeSearch { GOOGLE, OGAR, HIDDEN }
+
 @Serializable
-data class HomeSettings(val swipeDown: SwipeDown = SwipeDown.NOTIFICATIONS)
+data class HomeSettings(
+    val swipeDown: SwipeDown = SwipeDown.NOTIFICATIONS,
+    val search: HomeSearch = HomeSearch.GOOGLE,
+)
 
 @Serializable
 data class Settings(

@@ -36,8 +36,11 @@ import com.kgwlabs.ogar.R
 import com.kgwlabs.ogar.drawer.AppEntry
 import com.kgwlabs.ogar.drawer.DrawerState
 import com.kgwlabs.ogar.drawer.Folder
+import com.kgwlabs.ogar.drawer.HomeSearch
+import com.kgwlabs.ogar.drawer.HomeSettings
 import com.kgwlabs.ogar.drawer.IconSource
 import com.kgwlabs.ogar.drawer.Layout
+import com.kgwlabs.ogar.drawer.Settings
 import com.kgwlabs.ogar.drawer.arrange
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -92,6 +95,8 @@ class HomeScreenTest {
     private val drawerApps = listOf("Aparat", "Budzik", "Galeria", "Mapa rowerowa", "Muzyka", "Notatnik", "Pogoda", "Radio", "Szachy")
         .map { AppEntry("test.${it.lowercase().replace(' ', '.')}", "Main", it) }
     private val launched = mutableListOf<String>()
+    private var searches = 0
+    private var homeSettings by mutableStateOf(HomeSettings())
     private val icons = object : IconSource {
         override fun cached(app: AppEntry): ImageBitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
             .apply { eraseColor(android.graphics.Color.HSVToColor(floatArrayOf((app.label.hashCode() and 0xff) * 1.4f, 0.5f, 0.8f))) }
@@ -106,17 +111,17 @@ class HomeScreenTest {
     private fun show(layout: HomeLayout) {
         state = state.copy(layout = layout)
         val drawerLayout = Layout(folders = listOf(Folder("media", "Media", listOf("muzyka", "radio"))))
-        val apps = HomeApps(
-            state = DrawerState(true, drawerApps, drawerLayout, arrange(drawerApps, drawerLayout)),
-            icons = icons, isWallpaperDark = false, onLaunch = { launched += it.label },
-            onOptions = {}, onEditFolder = {}, onPickApps = {},
-        )
         rule.setContent {
             OgarTheme {
+                val apps = HomeApps(
+                    state = DrawerState(true, drawerApps, drawerLayout, arrange(drawerApps, drawerLayout), settings = Settings(home = homeSettings)),
+                    icons = icons, isWallpaperDark = false, onLaunch = { launched += it.label },
+                    onOptions = {}, onEditFolder = {}, onPickApps = {},
+                )
                 HomeScreen(
                     state, actions, apps,
                     onAdd = { choice, page -> added += choice.label to page },
-                    onOpenDrawer = {}, canReconfigure = { it == 1 }, onReconfigure = {}, preview = { _, _ -> null },
+                    onOpenDrawer = {}, onSearch = { searches++ }, canReconfigure = { it == 1 }, onReconfigure = {}, preview = { _, _ -> null },
                 ) { widget, _, modifier ->
                     Box(modifier.background(Color(0xFFBBD0F0), RoundedCornerShape(16.dp)), Alignment.Center) {
                         Text("Widget ${widget.id}")
@@ -124,6 +129,20 @@ class HomeScreenTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `the search bar stands above the dock and can be hidden`() {
+        show(HomeLayout(widgets = listOf(PlacedWidget(1, 0, GridArea(0, 0, 5, 3))), dock = listOf(shortcut("Aparat"), shortcut("Radio"))))
+        val bar = rule.onNodeWithText("Szukaj w Google")
+        screenshot("home-search")
+        bar.performClick()
+        assertEquals(1, searches)
+        startArranging()
+        bar.performClick()
+        assertEquals(1, searches)
+        homeSettings = HomeSettings(search = HomeSearch.HIDDEN)
+        bar.assertDoesNotExist()
     }
 
     @Test
